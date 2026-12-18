@@ -88,6 +88,22 @@ def _moon_nakshatra(args: dict, facts: dict) -> bool:
     return facts["moon_nakshatra"] in args["names"]
 
 
+def _lagna_lord_dignity(args: dict, facts: dict) -> bool:
+    lagna_lord = facts["house_lord"][1]
+    return facts["planets"][lagna_lord]["dignity"] in args["dignity"]
+
+
+def _lagna_lord_in_house(args: dict, facts: dict) -> bool:
+    lagna_lord = facts["house_lord"][1]
+    return facts["planets"][lagna_lord]["house"] in args["houses"]
+
+
+def _aspect_on_lagna_lord(args: dict, facts: dict) -> bool:
+    lagna_lord = facts["house_lord"][1]
+    lagna_lord_house = facts["planets"][lagna_lord]["house"]
+    return args["planet"] in facts["aspects_on_house"][lagna_lord_house]
+
+
 def _house_occupied_by(args: dict, facts: dict) -> bool:
     occupants = planets_in_house(facts, args["house"], exclude=tuple(args.get("exclude", ())))
     if "by" in args:
@@ -159,4 +175,7 @@ _HANDLERS = {
     "house_from_empty": _house_from_empty,
     "planets_between": _planets_between,
     "planets_between_count": _planets_between_count,
+    "lagna_lord_dignity": _lagna_lord_dignity,
+    "lagna_lord_in_house": _lagna_lord_in_house,
+    "aspect_on_lagna_lord": _aspect_on_lagna_lord,
 }

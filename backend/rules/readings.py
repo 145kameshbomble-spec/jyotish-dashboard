@@ -139,12 +139,13 @@ NAKSHATRA_TRAITS_HI = {
 }
 
 
-def _reading(reading_id: str, category: str, text_en: str, text_hi: str, life_area: str | None) -> dict:
+def _reading(reading_id: str, category: str, text_en: str, text_hi: str, life_area: str | None, tags: list[str]) -> dict:
     return {
         "id": reading_id, "category": category, "result_en": text_en, "result_hi": text_hi,
         "source": {"text": "General classical signification (Parashari tradition)", "chapter": None, "verse": None},
         "source_status": "needs_review", "confidence": "low",
         "life_areas": [life_area] if life_area else [],
+        "tags": tags,
     }
 
 
@@ -161,7 +162,7 @@ def planet_in_house_readings(chart: dict) -> list[dict]:
             f"{PLANET_NAME_HI[name]}, {HOUSE_ORDINAL_HI[house]} भाव ({HOUSE_MEANING_HI[house]}) में स्थित है, "
             f"जो इस क्षेत्र में {PLANET_KEYWORDS_HI[name]} के विषय लाता है।"
         )
-        readings.append(_reading(f"planet_in_house.{name}.{house}", "planet_in_house", text_en, text_hi, HOUSE_LIFE_AREA[house]))
+        readings.append(_reading(f"planet_in_house.{name}.{house}", "planet_in_house", text_en, text_hi, HOUSE_LIFE_AREA[house], tags=[name, f"house_{house}"]))
     return readings
 
 
@@ -181,7 +182,7 @@ def house_lord_in_house_readings(chart: dict) -> list[dict]:
             f"जो {HOUSE_ORDINAL_HI[in_house]} भाव ({HOUSE_MEANING_HI[in_house]}) में स्थित है, "
             f"जो इन दोनों क्षेत्रों को आपस में जोड़ता है।"
         )
-        readings.append(_reading(f"lord_in_house.{house}.{in_house}", "lord_in_house", text_en, text_hi, HOUSE_LIFE_AREA[house]))
+        readings.append(_reading(f"lord_in_house.{house}.{in_house}", "lord_in_house", text_en, text_hi, HOUSE_LIFE_AREA[house], tags=[lord, f"house_{house}"]))
     return readings
 
 
@@ -191,7 +192,7 @@ def lagna_sign_reading(chart: dict) -> dict:
         f"lagna_sign.{sign}", "lagna_sign",
         f"{sign} Lagna: {LAGNA_SIGN_TRAITS_EN[sign]}",
         f"{sign} लग्न: {LAGNA_SIGN_TRAITS_HI[sign]}",
-        None,
+        None, tags=[sign],
     )
 
 
@@ -201,7 +202,7 @@ def moon_nakshatra_reading(chart: dict) -> dict:
         f"moon_nakshatra.{nakshatra}", "moon_nakshatra",
         f"Moon in {nakshatra}: {NAKSHATRA_TRAITS_EN[nakshatra]}",
         f"चंद्रमा {nakshatra} नक्षत्र में: {NAKSHATRA_TRAITS_HI[nakshatra]}",
-        None,
+        None, tags=[nakshatra],
     )
 
 

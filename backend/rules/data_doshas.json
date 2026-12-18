@@ -1,112 +1,475 @@
 [
   {
-    "id": "manglik_dosha", "category": "dosha",
-    "conditions": {"any": [
-      {"planet_in_house": {"planet": "Mars", "houses": [1,2,4,7,8,12], "from": "lagna"}},
-      {"planet_in_house": {"planet": "Mars", "houses": [1,2,4,7,8,12], "from": "Moon"}}
-    ]},
+    "id": "manglik_dosha",
+    "category": "dosha",
+    "conditions": {
+      "any": [
+        {
+          "planet_in_house": {
+            "planet": "Mars",
+            "houses": [
+              1,
+              2,
+              4,
+              7,
+              8,
+              12
+            ],
+            "from": "lagna"
+          }
+        },
+        {
+          "planet_in_house": {
+            "planet": "Mars",
+            "houses": [
+              1,
+              2,
+              4,
+              7,
+              8,
+              12
+            ],
+            "from": "Moon"
+          }
+        }
+      ]
+    },
     "cancellations": [
-      {"planet_dignity": {"planet": "Mars", "dignity": ["own", "exalted", "moolatrikona"]}},
-      {"aspect_on_planet": {"planet": "Jupiter", "target": "Mars"}},
-      {"conjunction": {"planets": ["Mars", "Jupiter"]}}
+      {
+        "planet_dignity": {
+          "planet": "Mars",
+          "dignity": [
+            "own",
+            "exalted",
+            "moolatrikona"
+          ]
+        }
+      },
+      {
+        "aspect_on_planet": {
+          "planet": "Jupiter",
+          "target": "Mars"
+        }
+      },
+      {
+        "conjunction": {
+          "planets": [
+            "Mars",
+            "Jupiter"
+          ]
+        }
+      },
+      {
+        "aspect_on_planet": {
+          "planet": "Venus",
+          "target": "Mars"
+        }
+      },
+      {
+        "conjunction": {
+          "planets": [
+            "Mars",
+            "Venus"
+          ]
+        }
+      },
+      {
+        "all": [
+          {
+            "planet_in_house": {
+              "planet": "Mars",
+              "houses": [
+                2
+              ],
+              "from": "lagna"
+            }
+          },
+          {
+            "planet_in_sign": {
+              "planet": "Mars",
+              "signs": [
+                "Gemini",
+                "Virgo"
+              ]
+            }
+          }
+        ]
+      }
     ],
+    "strength_modifiers": [],
     "result_en": "Possible Manglik (Mangal) dosha: Mars occupies one of the houses classically watched for this (1st, 2nd, 4th, 7th, 8th, or 12th from the lagna or Moon). This is traditionally considered in marriage timing and compatibility, not as a barrier to marriage.",
     "result_hi": "संभावित मांगलिक दोष: मंगल उन भावों में से एक में स्थित है जिन्हें परंपरागत रूप से इसके लिए देखा जाता है (लग्न या चंद्रमा से प्रथम, द्वितीय, चतुर्थ, सप्तम, अष्टम या द्वादश भाव)। इसे परंपरागत रूप से विवाह के समय और अनुकूलता में ध्यान में रखा जाता है, विवाह में बाधा के रूप में नहीं।",
-    "cancelled_text_en": "Mars does occupy a Manglik house, but a classical cancellation applies (Mars is strong in its own/exalted sign, or receives Jupiter's benefic influence), so this dosha is considered cancelled.",
-    "cancelled_text_hi": "मंगल मांगलिक भाव में तो स्थित है, परंतु एक शास्त्रीय निवारण लागू होता है (मंगल अपनी स्वराशि/उच्च राशि में बलवान है, या गुरु का शुभ प्रभाव प्राप्त करता है), अतः यह दोष निरस्त माना जाता है।",
-    "source": {"text": "Classical tradition (Mangal Dosha); cancellation list simplified", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": ["marriage"], "tags": ["mars", "manglik"]
+    "cancelled_text_en": "Mars does occupy a Manglik house, but one of the commonly cited classical cancellations applies (Mars is strong in its own/exalted sign, receives a benefic aspect or conjunction from Jupiter or Venus, or sits in the 2nd house in Mercury's signs), so this dosha is considered cancelled. Note: cited cancellation lists vary somewhat between texts and this is not necessarily exhaustive.",
+    "cancelled_text_hi": "मंगल मांगलिक भाव में तो स्थित है, परंतु सामान्यतः उल्लेखित शास्त्रीय निवारणों में से एक लागू होता है (मंगल अपनी स्वराशि/उच्च राशि में बलवान है, गुरु या शुक्र की शुभ दृष्टि/युति प्राप्त करता है, या बुध की राशियों में द्वितीय भाव में स्थित है), अतः यह दोष निरस्त माना जाता है। ध्यान दें: उल्लेखित निवारण सूचियाँ ग्रंथों के अनुसार कुछ भिन्न होती हैं और यह सूची संपूर्ण नहीं है।",
+    "source": {
+      "text": "Classical tradition (Mangal Dosha); commonly cited cancellations, not an exhaustive classical list",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [
+      "marriage"
+    ],
+    "tags": [
+      "mars",
+      "manglik"
+    ]
   },
   {
-    "id": "kaal_sarp_dosha", "category": "dosha",
-    "conditions": {"planets_between_count": {"axis": ["Rahu", "Ketu"], "planets": ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"], "min_count": 7}},
+    "id": "kaal_sarp_dosha",
+    "category": "dosha",
+    "conditions": {
+      "planets_between_count": {
+        "axis": [
+          "Rahu",
+          "Ketu"
+        ],
+        "planets": [
+          "Sun",
+          "Moon",
+          "Mars",
+          "Mercury",
+          "Jupiter",
+          "Venus",
+          "Saturn"
+        ],
+        "min_count": 7
+      }
+    },
     "cancellations": [],
     "result_en": "Kaal Sarp Dosha: all seven classical grahas lie on one side of the Rahu-Ketu axis. Traditionally read as a life that needs patience and unfolds its results somewhat later or in a concentrated way; its weight varies a great deal with which of the twelve recognised Kaal Sarp patterns applies and how the rest of the chart is placed.",
     "cancelled_text_en": null,
-    "source": {"text": "Popular Jyotish tradition (Kaal Sarp Yoga); not found explicitly in the oldest classical texts", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": [], "tags": ["rahu", "ketu", "kaal_sarp"]
+    "source": {
+      "text": "Popular Jyotish tradition (Kaal Sarp Yoga); not found explicitly in the oldest classical texts",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [],
+    "tags": [
+      "rahu",
+      "ketu",
+      "kaal_sarp"
+    ],
+    "strength_modifiers": []
   },
   {
-    "id": "partial_kaal_sarp_dosha", "category": "dosha",
-    "conditions": {"all": [
-      {"planets_between_count": {"axis": ["Rahu", "Ketu"], "planets": ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"], "min_count": 6}},
-      {"not": {"planets_between_count": {"axis": ["Rahu", "Ketu"], "planets": ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"], "min_count": 7}}}
-    ]},
+    "id": "partial_kaal_sarp_dosha",
+    "category": "dosha",
+    "conditions": {
+      "all": [
+        {
+          "planets_between_count": {
+            "axis": [
+              "Rahu",
+              "Ketu"
+            ],
+            "planets": [
+              "Sun",
+              "Moon",
+              "Mars",
+              "Mercury",
+              "Jupiter",
+              "Venus",
+              "Saturn"
+            ],
+            "min_count": 6
+          }
+        },
+        {
+          "not": {
+            "planets_between_count": {
+              "axis": [
+                "Rahu",
+                "Ketu"
+              ],
+              "planets": [
+                "Sun",
+                "Moon",
+                "Mars",
+                "Mercury",
+                "Jupiter",
+                "Venus",
+                "Saturn"
+              ],
+              "min_count": 7
+            }
+          }
+        }
+      ]
+    },
     "cancellations": [],
     "result_en": "Partial Kaal Sarp pattern: six of the seven classical grahas lie on one side of the Rahu-Ketu axis, with one planet outside it. Traditionally read as a milder version of Kaal Sarp Dosha, since the axis is not fully enclosing every planet.",
     "cancelled_text_en": null,
-    "source": {"text": "Popular Jyotish tradition (Kaal Sarp Yoga, partial)", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": [], "tags": ["rahu", "ketu", "kaal_sarp"]
+    "source": {
+      "text": "Popular Jyotish tradition (Kaal Sarp Yoga, partial)",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [],
+    "tags": [
+      "rahu",
+      "ketu",
+      "kaal_sarp"
+    ],
+    "strength_modifiers": []
   },
   {
-    "id": "pitra_dosha", "category": "dosha",
-    "conditions": {"all": [
-      {"planet_in_house": {"planet": "Sun", "houses": [9]}},
-      {"any": [
-        {"conjunction": {"planets": ["Sun", "Rahu"]}},
-        {"conjunction": {"planets": ["Sun", "Ketu"]}},
-        {"conjunction": {"planets": ["Sun", "Saturn"]}}
-      ]}
-    ]},
+    "id": "pitra_dosha",
+    "category": "dosha",
+    "conditions": {
+      "all": [
+        {
+          "planet_in_house": {
+            "planet": "Sun",
+            "houses": [
+              9
+            ]
+          }
+        },
+        {
+          "any": [
+            {
+              "conjunction": {
+                "planets": [
+                  "Sun",
+                  "Rahu"
+                ]
+              }
+            },
+            {
+              "conjunction": {
+                "planets": [
+                  "Sun",
+                  "Ketu"
+                ]
+              }
+            },
+            {
+              "conjunction": {
+                "planets": [
+                  "Sun",
+                  "Saturn"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     "cancellations": [
-      {"aspect_on_house": {"planet": "Jupiter", "house": 9}}
+      {
+        "aspect_on_house": {
+          "planet": "Jupiter",
+          "house": 9
+        }
+      }
     ],
     "result_en": "Possible Pitra Dosha: the Sun, significator of father and ancestry, is afflicted in the 9th house (house of father and ancestral line) by conjunction with Rahu, Ketu, or Saturn. Traditionally read as a call to honour ancestors respectfully through practices such as shraddha and tarpan.",
     "cancelled_text_en": "The affliction to the Sun in the 9th house is present, but Jupiter's benefic aspect on that house is a classical mitigating factor, so this dosha is considered cancelled or significantly softened.",
-    "source": {"text": "Popular Jyotish tradition (Pitra Dosha)", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": ["family"], "tags": ["sun", "pitra"]
+    "source": {
+      "text": "Popular Jyotish tradition (Pitra Dosha)",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [
+      "family"
+    ],
+    "tags": [
+      "sun",
+      "pitra"
+    ],
+    "strength_modifiers": []
   },
   {
-    "id": "guru_chandal_dosha", "category": "dosha",
-    "conditions": {"conjunction": {"planets": ["Jupiter", "Rahu"]}},
+    "id": "guru_chandal_dosha",
+    "category": "dosha",
+    "conditions": {
+      "conjunction": {
+        "planets": [
+          "Jupiter",
+          "Rahu"
+        ]
+      }
+    },
     "cancellations": [
-      {"planet_dignity": {"planet": "Jupiter", "dignity": ["own", "exalted", "moolatrikona"]}}
+      {
+        "planet_dignity": {
+          "planet": "Jupiter",
+          "dignity": [
+            "own",
+            "exalted",
+            "moolatrikona"
+          ]
+        }
+      }
     ],
     "result_en": "Guru Chandal Dosha: Jupiter and Rahu are conjunct. Traditionally read as Jupiter's judgement being clouded or made unconventional by Rahu's influence; the house and sign involved matter a great deal for how this plays out.",
     "cancelled_text_en": "Jupiter is conjunct Rahu, but Jupiter is strong in its own or exalted sign, which classically limits how much this affliction can weaken its judgement.",
-    "source": {"text": "Popular Jyotish tradition (Guru Chandal Dosha)", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": ["spirituality"], "tags": ["jupiter", "rahu"]
+    "source": {
+      "text": "Popular Jyotish tradition (Guru Chandal Dosha)",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [
+      "spirituality"
+    ],
+    "tags": [
+      "jupiter",
+      "rahu"
+    ],
+    "strength_modifiers": []
   },
   {
-    "id": "grahan_dosha", "category": "dosha",
-    "conditions": {"any": [
-      {"conjunction": {"planets": ["Sun", "Rahu"]}},
-      {"conjunction": {"planets": ["Sun", "Ketu"]}},
-      {"conjunction": {"planets": ["Moon", "Rahu"]}},
-      {"conjunction": {"planets": ["Moon", "Ketu"]}}
-    ]},
+    "id": "grahan_dosha",
+    "category": "dosha",
+    "conditions": {
+      "any": [
+        {
+          "conjunction": {
+            "planets": [
+              "Sun",
+              "Rahu"
+            ]
+          }
+        },
+        {
+          "conjunction": {
+            "planets": [
+              "Sun",
+              "Ketu"
+            ]
+          }
+        },
+        {
+          "conjunction": {
+            "planets": [
+              "Moon",
+              "Rahu"
+            ]
+          }
+        },
+        {
+          "conjunction": {
+            "planets": [
+              "Moon",
+              "Ketu"
+            ]
+          }
+        }
+      ]
+    },
     "cancellations": [
-      {"any": [
-        {"aspect_on_planet": {"planet": "Jupiter", "target": "Sun"}},
-        {"aspect_on_planet": {"planet": "Jupiter", "target": "Moon"}}
-      ]}
+      {
+        "any": [
+          {
+            "aspect_on_planet": {
+              "planet": "Jupiter",
+              "target": "Sun"
+            }
+          },
+          {
+            "aspect_on_planet": {
+              "planet": "Jupiter",
+              "target": "Moon"
+            }
+          }
+        ]
+      }
     ],
     "result_en": "Possible Grahan (eclipse) Dosha: the Sun or Moon is conjunct a node (Rahu or Ketu), the classical eclipse combination. Traditionally read as the luminary's natural clarity being periodically overshadowed, strength depending on degree closeness and other influences, not as a fixed misfortune.",
     "cancelled_text_en": "The Sun or Moon is conjunct a node, but Jupiter's benefic aspect on that luminary is a classical mitigating factor here.",
-    "source": {"text": "Popular Jyotish tradition (Grahan Dosha)", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": [], "tags": ["sun", "moon", "rahu", "ketu"]
+    "source": {
+      "text": "Popular Jyotish tradition (Grahan Dosha)",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [],
+    "tags": [
+      "sun",
+      "moon",
+      "rahu",
+      "ketu"
+    ],
+    "strength_modifiers": []
   },
   {
-    "id": "kemadruma_dosha", "category": "dosha",
-    "conditions": {"all": [
-      {"house_from_empty": {"house": 2, "from": "Moon", "exclude": ["Moon"]}},
-      {"house_from_empty": {"house": 12, "from": "Moon", "exclude": ["Moon"]}},
-      {"house_from_empty": {"house": 1, "from": "Moon", "exclude": ["Moon"]}}
-    ]},
+    "id": "kemadruma_dosha",
+    "category": "dosha",
+    "conditions": {
+      "all": [
+        {
+          "house_from_empty": {
+            "house": 2,
+            "from": "Moon",
+            "exclude": [
+              "Moon"
+            ]
+          }
+        },
+        {
+          "house_from_empty": {
+            "house": 12,
+            "from": "Moon",
+            "exclude": [
+              "Moon"
+            ]
+          }
+        },
+        {
+          "house_from_empty": {
+            "house": 1,
+            "from": "Moon",
+            "exclude": [
+              "Moon"
+            ]
+          }
+        }
+      ]
+    },
     "cancellations": [
-      {"planet_in_house": {"planet": "Moon", "houses": [1,4,7,10]}},
-      {"aspect_on_planet": {"planet": "Jupiter", "target": "Moon"}}
+      {
+        "planet_in_house": {
+          "planet": "Moon",
+          "houses": [
+            1,
+            4,
+            7,
+            10
+          ]
+        }
+      },
+      {
+        "aspect_on_planet": {
+          "planet": "Jupiter",
+          "target": "Moon"
+        }
+      }
     ],
     "result_en": "Possible Kemadruma Dosha: no graha occupies the houses on either side of the Moon, nor is any graha conjunct it. Traditionally read as the mind lacking easy external support, requiring more self-reliance; classical texts list many cancellations, and most charts that technically qualify end up cancelled by one of them.",
     "cancelled_text_en": "The Moon technically has no neighbours or companions, but a classical cancellation applies (the Moon is in a kendra from the lagna, or receives Jupiter's benefic aspect), so this dosha is considered cancelled.",
-    "source": {"text": "Classical Parashari tradition (Kemadruma Yoga); cancellation list simplified", "chapter": null, "verse": null},
-    "source_status": "needs_review", "confidence": "low",
-    "life_areas": [], "tags": ["moon", "kemadruma"]
+    "source": {
+      "text": "Classical Parashari tradition (Kemadruma Yoga); cancellation list simplified",
+      "chapter": null,
+      "verse": null
+    },
+    "source_status": "needs_review",
+    "confidence": "low",
+    "life_areas": [],
+    "tags": [
+      "moon",
+      "kemadruma"
+    ],
+    "strength_modifiers": []
   }
 ]

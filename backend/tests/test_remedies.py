@@ -39,6 +39,18 @@ def test_no_remedy_card_for_a_dosha_that_is_cancelled():
                 assert dosha_id not in remedies
 
 
+def test_remedy_cards_include_source_reason_duration_and_per_tier_difficulty():
+    for chart in CHARTS:
+        for card in planet_remedies(chart):
+            assert card["source"]["text"]
+            assert card["reason"]
+            assert card["duration"]
+            for tier in card["tiers"]:
+                assert tier["difficulty"] in ("easy", "moderate")
+        for dosha_remedy in dosha_remedies(chart):
+            assert dosha_remedy["source"]["text"]
+
+
 def test_decide_action_is_none_for_a_well_placed_unafflicted_malefic_with_low_role():
     from backend.remedies.engine import decide_action
     for chart in CHARTS:

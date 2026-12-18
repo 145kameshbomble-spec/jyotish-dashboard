@@ -24,6 +24,19 @@ def test_dsl_composite_logic():
     assert evaluate({"any": [{"lagna_sign": {"signs": ["NotASign"]}}, {"lagna_sign": {"signs": [lagna_sign]}}]}, facts)
 
 
+def test_lagna_lord_dsl_primitives():
+    from backend.rules.facts import build_facts
+    facts = build_facts(REFERENCE_CHART)
+    lagna_lord = facts["house_lord"][1]
+    actual_dignity = facts["planets"][lagna_lord]["dignity"]
+    actual_house = facts["planets"][lagna_lord]["house"]
+
+    assert evaluate({"lagna_lord_dignity": {"dignity": [actual_dignity]}}, facts)
+    assert not evaluate({"lagna_lord_dignity": {"dignity": ["__never__"]}}, facts)
+    assert evaluate({"lagna_lord_in_house": {"houses": [actual_house]}}, facts)
+    assert not evaluate({"lagna_lord_in_house": {"houses": [h for h in range(1, 13) if h != actual_house]}}, facts)
+
+
 def test_every_yoga_and_dosha_rule_evaluates_without_error():
     yogas = evaluate_yogas(REFERENCE_CHART)
     doshas = evaluate_doshas(REFERENCE_CHART)
@@ -83,7 +96,51 @@ def test_no_banned_fear_words_in_any_rule_or_reading_text():
 
 
 def test_rule_schema_has_required_fields():
+    required = (
+        "id", "category", "conditions", "cancellations", "strength_modifiers",
+        "result_en", "source", "source_status", "confidence", "life_areas", "tags",
+    )
+    ids = []
     for rule in YOGA_RULES + DOSHA_RULES:
-        for field in ("id", "category", "conditions", "result_en", "source", "source_status", "confidence", "life_areas", "tags"):
+        for field in required:
             assert field in rule, f"{rule.get('id')} missing {field}"
+        assert rule["category"] in ("yoga", "dosha")
         assert rule["source_status"] in ("verified", "needs_review")
+        assert rule["confidence"] in ("low", "medium", "high")
+        assert isinstance(rule["source"], dict) and {"text", "chapter", "verse"} <= rule["source"].keys()
+        ids.append(rule["id"])
+    assert len(ids) == len(set(ids)), "duplicate rule ids"
+
+
+def test_readings_have_tags_field():
+    readings = all_readings(REFERENCE_CHART)
+    for reading in readings["planet_in_house"] + readings["lord_in_house"]:
+        assert "tags" in reading
+    assert "tags" in readings["lagna_sign"]
+    assert "tags" in readings["moon_nakshatra"]
+
+
+def test_rule_counts_are_close_to_roadmap_target():
+    # Roadmap target is ~60 yogas across the named families (Pancha Mahapurusha, Raja,
+    # Dhana, Viparita Raja, Neecha Bhanga, Parivartana, Daridra, Sunapha/Anapha/
+    # Durudhara, plus several other well-known named yogas).
+    assert len(YOGA_RULES) >= 50
+    assert len(DOSHA_RULES) >= 6
+
+
+def test_strength_modifiers_actually_adjust_strength_score():
+    from backend.rules.engine import _strength_score
+
+    rule = {
+        "strength_modifiers": [
+            {"condition": {"combust": {"planet": "Mercury", "value": True}}, "modifier": -0.3, "note_en": "test"},
+            {"condition": {"planet_dignity": {"planet": "Mercury", "dignity": ["own"]}}, "modifier": 0.3, "note_en": "test"},
+        ]
+    }
+    facts_combust = {"planets": {"Mercury": {"dignity": "neutral", "combust": True}}}
+    facts_own_sign = {"planets": {"Mercury": {"dignity": "own", "combust": False}}}
+    facts_neutral = {"planets": {"Mercury": {"dignity": "neutral", "combust": False}}}
+
+    assert _strength_score(rule, facts_combust) == 0.7
+    assert _strength_score(rule, facts_own_sign) == 1.3
+    assert _strength_score(rule, facts_neutral) == 1.0

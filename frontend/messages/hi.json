@@ -7,7 +7,10 @@
     "yogas": "योग", "doshas": "दोष", "byPlanet": "ग्रह अनुसार", "forActiveDoshas": "सक्रिय दोषों के लिए",
     "related": "संबंधित", "source": "स्रोत", "noRemedies": "अभी कोई उपाय आवश्यक नहीं है।", "noneFound": "इस कुंडली में कोई नहीं मिला।",
     "ratingStrong": "मजबूत", "ratingModerate": "मध्यम", "ratingWeak": "सीमित",
-    "statusPresent": "उपस्थित", "statusCancelled": "निरस्त",
-    "actionStrengthen": "सशक्त करें", "actionPacify": "शांत करें"
+    "statusPresent": "उपस्थित", "statusCancelled": "निरस्त", "statusAbsent": "अनुपस्थित",
+    "actionStrengthen": "सशक्त करें", "actionPacify": "शांत करें",
+    "why": "क्यों?", "ashtakavargaBindus": "अष्टकवर्ग SAV बिंदु",
+    "showAbsent": "अनुपस्थित दिखाएं", "hideAbsent": "अनुपस्थित छिपाएं",
+    "notPresent": "इस कुंडली में उपस्थित नहीं है।"
   }
 }

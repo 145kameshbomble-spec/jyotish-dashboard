@@ -161,8 +161,13 @@ function Panchang({ chart }: any) { return <div className="grid gap-4 sm:grid-co
 
 const RATING_COLOR: Record<string, string> = { strong: "bg-emerald-600/70", moderate: "bg-amber-600/70", weak: "bg-slate-700" };
 const RATING_LABEL_KEY: Record<string, string> = { strong: "ratingStrong", moderate: "ratingModerate", weak: "ratingWeak" };
-const STATUS_LABEL_KEY: Record<string, string> = { present: "statusPresent", cancelled: "statusCancelled" };
+const STATUS_LABEL_KEY: Record<string, string> = { present: "statusPresent", cancelled: "statusCancelled", absent: "statusAbsent" };
 const ACTION_LABEL_KEY: Record<string, string> = { strengthen: "actionStrengthen", pacify: "actionPacify" };
+
+function strengthBarPercent(score: number) {
+  // scores observed in practice roughly span -2.5..+2.5; map to a 5-100% bar width.
+  return Math.max(5, Math.min(100, ((score + 2.5) / 5) * 100));
+}
 
 function LifeAreas({ chart, locale }: any) {
   const t = useTranslations();
@@ -171,10 +176,24 @@ function LifeAreas({ chart, locale }: any) {
       {Object.values(chart.life_areas).map((area: any) => (
         <Card key={area.area} title={locale === "hi" ? area.title_hi : area.title_en}>
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium text-white ${RATING_COLOR[area.strength_rating]}`}>{t(`labels.${RATING_LABEL_KEY[area.strength_rating]}`)}</span>
+          <div className="mt-2 h-2 rounded bg-slate-800"><div className={`h-2 rounded ${RATING_COLOR[area.strength_rating]}`} style={{ width: `${strengthBarPercent(area.strength_score)}%` }} /></div>
           <p className="mt-3 text-sm text-slate-300">{locale === "hi" ? area.summary_hi : area.summary_en}</p>
           {area.supporting_factors.length > 0 && <p className="mt-3 text-xs text-emerald-300">+ {area.supporting_factors.join("; ")}</p>}
           {area.challenging_factors.length > 0 && <p className="mt-2 text-xs text-amber-300">~ {area.challenging_factors.join("; ")}</p>}
-          {area.rule_ids.length > 0 && <p className="mt-2 text-xs text-slate-500">{t("labels.related")}: {area.rule_ids.join(", ")}</p>}
+          <details className="mt-3 text-xs text-slate-400">
+            <summary className="cursor-pointer text-violet-300">{t("labels.why")}</summary>
+            <div className="mt-2 space-y-2">
+              <p>{t("labels.ashtakavargaBindus")}: {area.ashtakavarga_sav_bindus.join(", ")}</p>
+              {area.related_rules.length === 0 && <p>{t("labels.noneFound")}</p>}
+              {area.related_rules.map((r: any) => (
+                <div key={r.id} className="rounded-lg border border-slate-800 bg-slate-900/60 p-2">
+                  <p className="font-medium text-slate-300">{r.id.replace(/_/g, " ")} ({r.status})</p>
+                  <p className="mt-1">{locale === "hi" ? r.result_hi : r.result_en}</p>
+                  <p className="mt-1 text-slate-500">{t("labels.source")}: {r.source.text}</p>
+                </div>
+              ))}
+            </div>
+          </details>
         </Card>
       ))}
     </div>
@@ -183,21 +202,36 @@ function LifeAreas({ chart, locale }: any) {
 
 function RuleList({ rules, locale }: any) {
   const t = useTranslations();
-  const relevant = rules.filter((r: any) => r.status !== "absent");
-  if (relevant.length === 0) return <p className="text-sm text-slate-400">{t("labels.noneFound")}</p>;
+  const [showAbsent, setShowAbsent] = useState(false);
+  const active = rules.filter((r: any) => r.status !== "absent");
+  const absent = rules.filter((r: any) => r.status === "absent");
+
+  function RuleCard(r: any) {
+    return (
+      <div key={r.id} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-violet-200">{r.id.replace(/_/g, " ")}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${r.status === "cancelled" ? "bg-slate-700 text-slate-300" : "bg-violet-600/60 text-white"}`}>{t(`labels.${STATUS_LABEL_KEY[r.status]}`)}</span>
+          <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-slate-400">{r.source_status}</span>
+        </div>
+        <p className="mt-2 text-sm text-slate-300">{(locale === "hi" ? r.result_hi : r.result_en) || t("labels.notPresent")}</p>
+        <p className="mt-2 text-xs text-slate-500">{t("labels.source")}: {r.source.text}{r.source.chapter ? `, ch. ${r.source.chapter}` : ""}{r.source.verse ? `, v. ${r.source.verse}` : ""}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
-      {relevant.map((r: any) => (
-        <div key={r.id} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-violet-200">{r.id.replace(/_/g, " ")}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${r.status === "cancelled" ? "bg-slate-700 text-slate-300" : "bg-violet-600/60 text-white"}`}>{t(`labels.${STATUS_LABEL_KEY[r.status]}`)}</span>
-            <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-slate-400">{r.source_status}</span>
-          </div>
-          <p className="mt-2 text-sm text-slate-300">{locale === "hi" ? r.result_hi : r.result_en}</p>
-          <p className="mt-2 text-xs text-slate-500">{t("labels.source")}: {r.source.text}{r.source.chapter ? `, ch. ${r.source.chapter}` : ""}{r.source.verse ? `, v. ${r.source.verse}` : ""}</p>
+      {active.length === 0 && <p className="text-sm text-slate-400">{t("labels.noneFound")}</p>}
+      {active.map((r: any) => RuleCard(r))}
+      {absent.length > 0 && (
+        <div>
+          <button onClick={() => setShowAbsent((v) => !v)} className="text-xs text-slate-500 underline decoration-dotted">
+            {showAbsent ? t("labels.hideAbsent") : `${t("labels.showAbsent")} (${absent.length})`}
+          </button>
+          {showAbsent && <div className="mt-3 space-y-3 opacity-60">{absent.map((r: any) => RuleCard(r))}</div>}
         </div>
-      ))}
+      )}
     </div>
   );
 }
@@ -212,10 +246,64 @@ function YogasDoshas({ chart, locale }: any) {
   );
 }
 
-function RemedyTiers({ tiers, locale }: any) {
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function computeStreak(days: string[]): number {
+  let count = 0;
+  const cursor = new Date();
+  for (let i = 0; i < 60; i++) {
+    const key = cursor.toISOString().slice(0, 10);
+    if (!days.includes(key)) break;
+    count += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return count;
+}
+
+// A personal practice checklist, stored only in this browser (no server round-trip) -
+// one checkbox per remedy tier, with a simple day-streak so daily practice is visible.
+function useChecklist(id: string) {
+  const storageKey = `jyotish_checklist_${id}`;
+  const [days, setDays] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      setDays(raw ? JSON.parse(raw) : []);
+    } catch {
+      setDays([]);
+    }
+  }, [storageKey]);
+
+  function toggle() {
+    const today = todayKey();
+    const next = days.includes(today) ? days.filter((d) => d !== today) : [...days, today];
+    setDays(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* private browsing, etc. */ }
+  }
+
+  return { checked: days.includes(todayKey()), streak: computeStreak(days), toggle };
+}
+
+function ChecklistItem({ id, text }: { id: string; text: string }) {
+  const { checked, streak, toggle } = useChecklist(id);
   return (
-    <ul className="mt-2 space-y-1 text-sm text-slate-300">
-      {tiers.map((t: any) => <li key={t.tier}>· {locale === "hi" ? t.remedy_hi : t.remedy_en}</li>)}
+    <li className="flex items-start gap-2">
+      <input type="checkbox" checked={checked} onChange={toggle} className="mt-1 accent-violet-500" />
+      <span className="flex-1">
+        {text}
+        {streak > 0 && <span className="ml-2 text-xs text-emerald-400">{streak}d streak</span>}
+      </span>
+    </li>
+  );
+}
+
+function RemedyTiers({ tiers, idPrefix, locale }: any) {
+  return (
+    <ul className="mt-2 space-y-2 text-sm text-slate-300">
+      {tiers.map((t: any) => <ChecklistItem key={t.tier} id={`${idPrefix}_${t.tier}`} text={locale === "hi" ? t.remedy_hi : t.remedy_en} />)}
     </ul>
   );
 }
@@ -231,7 +319,7 @@ function Remedies({ chart, locale }: any) {
               <div className="flex items-center gap-2"><span className="font-medium text-violet-200">{r.planet}</span><span className="rounded-full bg-violet-600/60 px-2 py-0.5 text-[10px] uppercase text-white">{t(`labels.${ACTION_LABEL_KEY[r.action]}`)}</span></div>
               <p className="mt-2 text-xs text-slate-400">{r.reason}</p>
               <p className="mt-1 text-xs text-slate-500">{r.duration}</p>
-              <RemedyTiers tiers={r.tiers} locale={locale} />
+              <RemedyTiers tiers={r.tiers} idPrefix={r.planet} locale={locale} />
             </div>
           ))}
           {chart.remedies.planets.length === 0 && <p className="text-sm text-slate-400">{t("labels.noRemedies")}</p>}
@@ -243,7 +331,7 @@ function Remedies({ chart, locale }: any) {
             {chart.remedies.doshas.map((r: any) => (
               <div key={r.dosha_id} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
                 <p className="font-medium text-violet-200">{r.dosha_id.replace(/_/g, " ")}</p>
-                <p className="mt-2 text-sm text-slate-300">{locale === "hi" ? r.remedy_hi : r.remedy_en}</p>
+                <ul className="mt-2"><ChecklistItem id={`dosha_${r.dosha_id}`} text={locale === "hi" ? r.remedy_hi : r.remedy_en} /></ul>
               </div>
             ))}
           </div>

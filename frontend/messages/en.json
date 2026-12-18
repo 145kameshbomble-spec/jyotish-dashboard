@@ -7,7 +7,10 @@
     "yogas": "Yogas", "doshas": "Doshas", "byPlanet": "By planet", "forActiveDoshas": "For active doshas",
     "related": "Related", "source": "Source", "noRemedies": "No remedies indicated right now.", "noneFound": "None found in this chart.",
     "ratingStrong": "strong", "ratingModerate": "moderate", "ratingWeak": "weak",
-    "statusPresent": "present", "statusCancelled": "cancelled",
-    "actionStrengthen": "strengthen", "actionPacify": "pacify"
+    "statusPresent": "present", "statusCancelled": "cancelled", "statusAbsent": "absent",
+    "actionStrengthen": "strengthen", "actionPacify": "pacify",
+    "why": "Why?", "ashtakavargaBindus": "Ashtakavarga SAV bindus",
+    "showAbsent": "Show absent", "hideAbsent": "Hide absent",
+    "notPresent": "Not present in this chart."
   }
 }

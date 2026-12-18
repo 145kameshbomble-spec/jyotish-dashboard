@@ -12,6 +12,11 @@ from .catalogue import CATALOGUE
 
 GRAHAS = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")
 
+# Remedial practice (graha shanti: mantra, daan, fasting, gemstones) is attested broadly
+# across classical and later Jyotish literature rather than in one citable verse per
+# remedy, so every remedy card cites this general source rather than inventing one.
+REMEDY_SOURCE = {"text": "Classical and traditional graha-shanti (planetary remedy) practice", "chapter": None, "verse": None}
+
 DOSHA_REMEDY_PLANET = {
     "manglik_dosha": "Mars", "kaal_sarp_dosha": "Rahu", "partial_kaal_sarp_dosha": "Rahu",
     "pitra_dosha": "Sun", "guru_chandal_dosha": "Jupiter", "grahan_dosha": "Moon", "kemadruma_dosha": "Moon",
@@ -94,7 +99,8 @@ def remedy_card(chart: dict, planet: str) -> dict | None:
         })
     return {
         "planet": planet, "action": action, "reason": _reason(chart, planet, action),
-        "duration": _duration(chart, planet), "tiers": tiers,
+        "duration": _duration(chart, planet), "source": REMEDY_SOURCE,
+        "source_status": "needs_review", "tiers": tiers,
     }
 
 
@@ -116,5 +122,6 @@ def dosha_remedies(chart: dict) -> list[dict]:
             "dosha_id": dosha["id"], "planet": planet,
             "remedy_en": f"{entry['behavioural_en']} {entry['mantra']['transliteration']} ({entry['mantra']['count']}x) on {entry['mantra']['day_en']}. Daan: {entry['daan_en']}",
             "remedy_hi": f"{entry['behavioural_hi']} {entry['mantra']['devanagari']} ({entry['mantra']['count']} बार) {entry['mantra']['day_hi']} को। दान: {entry['daan_hi']}",
+            "source": REMEDY_SOURCE, "source_status": "needs_review",
         })
     return results

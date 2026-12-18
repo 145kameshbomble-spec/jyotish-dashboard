@@ -1,15 +1,21 @@
-"""Combines house + house-lord + karaka + relevant varga + Shadbala strength, plus any
-active yogas/doshas tagged to a life area, into one summary per life area - rather than
-just listing isolated rule texts, per the "synthesis" requirement.
+"""Combines house + house-lord + karaka + planets in/aspecting the house + relevant
+varga + Shadbala/Ashtakavarga strength, plus any active yogas/doshas tagged to a life
+area, into one summary per life area - rather than just listing isolated rule texts,
+per the "synthesis" requirement.
 """
 from __future__ import annotations
 
 from backend.engine.core import SIGNS
 
 from .engine import active_rule_ids_by_life_area, evaluate_doshas, evaluate_yogas
-from .facts import build_facts, relative_shadbala_rank
+from .facts import build_facts, planets_in_house, relative_shadbala_rank
 
 _RANK_SCORE = {"weak": -1, "average": 0, "strong": 1}
+_BENEFIC_ROLES = {"yogakaraka", "benefic"}
+_MALEFIC_ROLES = {"malefic", "maraka", "badhaka"}
+# Commonly cited Ashtakavarga SAV benchmarks (bindus out of a possible 8 per planet x 7
+# planets = 56 max per sign): 28+ is widely read as strong, below 25 as weak.
+_SAV_STRONG, _SAV_WEAK = 28, 20
 
 AREA_CONFIG = {
     "career": {"title_en": "Career", "title_hi": "कर्म-क्षेत्र", "houses": [10], "karakas": ["Sun", "Saturn"], "varga": "D10"},
@@ -41,6 +47,33 @@ def _rating(score: float) -> str:
     return "moderate"
 
 
+def _occupants_and_aspecters(facts: dict, houses: list[int], exclude: set[str]) -> tuple[list[str], list[str]]:
+    """Planets (other than the house lords/karakas already counted) that sit in or
+    aspect any of this area's houses, split into benefic-role / malefic-role."""
+    benefics, malefics = [], []
+    seen = set()
+    for house in houses:
+        occupant_labels = ((p, f"{p} occupies house {house}") for p in planets_in_house(facts, house))
+        aspecter_labels = ((p, f"{p} aspects house {house}") for p in facts["aspects_on_house"][house])
+        for planet, label in (*occupant_labels, *aspecter_labels):
+            if planet in exclude or planet in seen:
+                continue
+            seen.add(planet)
+            role = facts["functional_nature"].get(planet, {}).get("role", "neutral")
+            if role in _BENEFIC_ROLES:
+                benefics.append(label)
+            elif role in _MALEFIC_ROLES:
+                malefics.append(label)
+    return benefics, malefics
+
+
+def _sav_strength(chart: dict, houses: list[int]) -> tuple[float, list[int]]:
+    sav = chart["ashtakavarga"]["sav"]
+    house_sign = {h["house"]: h["sign"] for h in chart["houses"]["whole_sign"]}
+    bindus = [sav[SIGNS.index(house_sign[h])] for h in houses]
+    return (sum(bindus) / len(bindus) if bindus else 0.0), bindus
+
+
 def life_area_summary(chart: dict, area: str) -> dict:
     config = AREA_CONFIG[area]
     facts = build_facts(chart)
@@ -58,11 +91,13 @@ def life_area_summary(chart: dict, area: str) -> dict:
 
     supporting: list[str] = []
     challenging: list[str] = []
+    affliction_count = 0
 
     for planet in contributing:
         afflictions = statuses.get(planet, {}).get("afflictions", [])
         if afflictions:
             challenging.append(f"{planet} ({', '.join(afflictions)})")
+            affliction_count += 1
         elif planet in shadbala and relative_shadbala_rank(chart, planet) == "strong":
             supporting.append(f"{planet} is relatively strong in this chart's Shadbala ranking")
 
@@ -70,14 +105,46 @@ def life_area_summary(chart: dict, area: str) -> dict:
     if varga_hits:
         supporting.append(f"{', '.join(varga_hits)} well placed in {config['varga']}")
 
+    benefic_influences, malefic_influences = _occupants_and_aspecters(facts, config["houses"], exclude=set(contributing))
+    supporting.extend(f"{label} (functional benefic)" for label in benefic_influences)
+    challenging.extend(f"{label} (functional malefic)" for label in malefic_influences)
+
+    avg_sav, sav_bindus = _sav_strength(chart, config["houses"])
+    if avg_sav >= _SAV_STRONG:
+        supporting.append(f"Ashtakavarga: {avg_sav:.0f} average SAV bindus across this area's house(s) - at or above the common 28-bindu benchmark")
+    elif avg_sav <= _SAV_WEAK:
+        challenging.append(f"Ashtakavarga: {avg_sav:.0f} average SAV bindus across this area's house(s) - below the common 25-bindu benchmark")
+
     yogas = evaluate_yogas(chart)
     doshas = evaluate_doshas(chart)
     by_area = active_rule_ids_by_life_area(yogas, doshas)
     rule_ids = by_area.get(area, [])
-    active_yoga_ids = [r["id"] for r in yogas if r["status"] == "present" and area in r["life_areas"]]
-    active_dosha_ids = [r["id"] for r in doshas if r["status"] == "present" and area in r["life_areas"]]
+    active_yogas = [r for r in yogas if r["status"] == "present" and area in r["life_areas"]]
+    active_doshas = [r for r in doshas if r["status"] == "present" and area in r["life_areas"]]
+    related_rules = [
+        {"id": r["id"], "status": r["status"], "result_en": r["result_en"], "result_hi": r["result_hi"], "source": r["source"], "source_status": r["source_status"]}
+        for r in yogas + doshas if r["id"] in rule_ids
+    ]
 
-    score = avg_rank_score - 0.5 * len(challenging) + 0.4 * len(varga_hits) + 0.3 * len(active_yoga_ids) - 0.3 * len(active_dosha_ids)
+    # Yoga/dosha contributions are weighted by each rule's own strength_score (from its
+    # strength_modifiers) rather than counted flatly, so a weakened yoga (e.g. a
+    # combust Budhaditya) contributes less than a fully strong one.
+    yoga_weight = sum(r["strength_score"] for r in active_yogas)
+    dosha_weight = sum(r["strength_score"] for r in active_doshas)
+
+    benefic_score = min(2.0, 0.15 * len(benefic_influences))
+    malefic_score = min(2.0, 0.15 * len(malefic_influences))
+    sav_score = 0.3 if avg_sav >= _SAV_STRONG else (-0.3 if avg_sav <= _SAV_WEAK else 0.0)
+
+    score = (
+        avg_rank_score
+        - 0.5 * affliction_count
+        + 0.4 * len(varga_hits)
+        + 0.3 * yoga_weight
+        - 0.3 * dosha_weight
+        + benefic_score - malefic_score
+        + sav_score
+    )
     rating = _rating(score)
 
     summary_en = (
@@ -85,15 +152,17 @@ def life_area_summary(chart: dict, area: str) -> dict:
         f"{', '.join(contributing)} ({'house lord' if len(house_lords) else ''}"
         f"{' and ' if house_lords and karakas else ''}{'karaka' if karakas else ''}) "
         f"rank {'above' if avg_rank_score > 0 else 'below' if avg_rank_score < 0 else 'at'} average "
-        f"among this chart's grahas (avg {avg_strength:.2f} Shadbala rupas on the current provisional scale)"
-        f"{f', supported by {len(active_yoga_ids)} classical yoga(s)' if active_yoga_ids else ''}"
-        f"{f'; {len(challenging)} affliction(s) temper this' if challenging else ''}."
+        f"among this chart's grahas (avg {avg_strength:.2f} Shadbala rupas on the current provisional scale), "
+        f"with {avg_sav:.0f} average Ashtakavarga SAV bindus in the relevant house(s)"
+        f"{f', supported by {len(active_yogas)} classical yoga(s)' if active_yogas else ''}"
+        f"{f'; {len(active_doshas)} dosha(s) noted' if active_doshas else ''}"
+        f"{'; other afflictions temper this' if challenging else ''}."
     )
     summary_hi = (
         f"{config['title_hi']} कुंडली के अनुसार {('मजबूत' if rating=='strong' else 'मध्यम' if rating=='moderate' else 'सीमित')} संभावना दर्शाता है: "
-        f"{', '.join(contributing)} का औसत बल {avg_strength:.1f} रूपा है"
-        f"{f', {len(active_yoga_ids)} शास्त्रीय योग इसे समर्थन देते हैं' if active_yoga_ids else ''}"
-        f"{f'; {len(challenging)} पीड़ाएं इसे संतुलित करती हैं' if challenging else ''}।"
+        f"{', '.join(contributing)} का औसत बल {avg_strength:.1f} रूपा है, अष्टकवर्ग में औसत {avg_sav:.0f} बिंदु हैं"
+        f"{f', {len(active_yogas)} शास्त्रीय योग इसे समर्थन देते हैं' if active_yogas else ''}"
+        f"{f'; {len(active_doshas)} दोष चिह्नित हैं' if active_doshas else ''}।"
     )
 
     return {
@@ -101,7 +170,8 @@ def life_area_summary(chart: dict, area: str) -> dict:
         "strength_rating": rating, "strength_score": round(score, 2),
         "summary_en": summary_en, "summary_hi": summary_hi,
         "supporting_factors": supporting, "challenging_factors": challenging,
-        "rule_ids": rule_ids,
+        "ashtakavarga_sav_bindus": sav_bindus,
+        "rule_ids": rule_ids, "related_rules": related_rules,
     }
 
 
