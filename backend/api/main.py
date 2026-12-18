@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from backend.engine.chart import build_chart
+from backend.engine.places import search_places, timezone_for
+
+app = FastAPI(title="Jyotish Dashboard API", version="1.0", docs_url="/docs", openapi_url="/openapi.json")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+
+class ChartRequest(BaseModel):
+    name: str = Field(min_length=1)
+    date_of_birth: str
+    time_of_birth: str
+    time_uncertain_minutes: int = Field(default=0, ge=0, le=180)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    place_name: str | None = None
+    timezone: str | None = None
+    ayanamsa: str = "lahiri"
+    node_type: str = "mean"
+    chart_style: str = "north"
+    language: str = "en"
+    year_days: float = Field(default=365.25, gt=360, lt=366)
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {"status": "ok", "schema_version": "1.0"}
+
+
+@app.get("/api/places")
+def places(q: str = Query(default="", min_length=0), limit: int = Query(default=10, ge=1, le=50)) -> dict:
+    return {"query": q, "places": search_places(q, limit)}
+
+
+@app.post("/api/chart")
+def chart(request: ChartRequest) -> dict:
+    try:
+        local = datetime.fromisoformat(f"{request.date_of_birth}T{request.time_of_birth}")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid date or time format") from exc
+
+    timezone_name = request.timezone or timezone_for(request.latitude, request.longitude)
+    try:
+        return build_chart(
+            name=request.name,
+            birth_local=local,
+            latitude=request.latitude,
+            longitude=request.longitude,
+            timezone_name=timezone_name,
+            uncertainty_minutes=request.time_uncertain_minutes,
+            ayanamsa=request.ayanamsa,
+            node_type=request.node_type,
+            chart_style=request.chart_style,
+            language=request.language,
+            year_days=request.year_days,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

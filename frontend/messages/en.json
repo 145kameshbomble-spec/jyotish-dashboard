@@ -1,0 +1,5 @@
+{
+  "app": { "title": "Jyotish Dashboard", "subtitle": "Accurate Vedic astrology, clearly explained" },
+  "form": { "name": "Name", "date": "Date of birth", "time": "Time of birth", "uncertain": "Time uncertain by ± minutes", "place": "Place", "timezone": "Timezone", "ayanamsa": "Ayanamsa", "node": "Node type", "style": "Chart style", "calculate": "Calculate chart" },
+  "tabs": { "overview": "Overview", "charts": "Charts", "planets": "Planets", "strength": "Strength", "dasha": "Dasha", "panchang": "Panchang" }
+}

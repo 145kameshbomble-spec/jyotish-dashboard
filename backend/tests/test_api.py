@@ -1,0 +1,35 @@
+from fastapi.testclient import TestClient
+
+from backend.api.main import app
+
+client = TestClient(app)
+
+
+def test_health():
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["schema_version"] == "1.0"
+
+
+def test_places_endpoint():
+    response = client.get("/api/places?q=Delhi&limit=3")
+    assert response.status_code == 200
+    assert "places" in response.json()
+
+
+def test_chart_endpoint():
+    response = client.post("/api/chart", json={
+        "name": "Test Birth",
+        "date_of_birth": "2000-02-29",
+        "time_of_birth": "06:45",
+        "time_uncertain_minutes": 15,
+        "latitude": 13.0827,
+        "longitude": 80.2707,
+        "timezone": "Asia/Kolkata",
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["schema_version"] == "1.0"
+    assert "D9" in data["divisional_charts"]
+    assert "D60" in data["divisional_charts"]
+    assert data["panchang"]["sunrise_utc"]

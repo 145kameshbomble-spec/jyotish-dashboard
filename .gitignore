@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.pytest_cache/
+*.log
+
+# Node
+node_modules/
+.next/
+frontend/.env.local
+*.tsbuildinfo
+
+# Local/generated data
+backend/data/cities15000.zip
+backend/data/cities15000.txt
+
+# OS
+.DS_Store
+Thumbs.db
