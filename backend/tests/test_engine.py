@@ -62,3 +62,41 @@ def test_sign_edge_chart_has_sensitivity_warning():
         uncertainty_minutes=30,
     )
     assert chart["birth_time_sensitivity"]
+
+
+def test_vara_is_stable_across_birth_time_of_day_and_shifts_only_at_sunrise():
+    # Regression test: panchang() used to search for sunrise starting from the exact
+    # birth moment, which (for any birth after that day's actual local sunrise) found
+    # the FOLLOWING day's sunrise instead - making the sunrise-based vara shift back a
+    # day almost always. It then also subtracted a day from the UTC birth moment
+    # rather than the local calendar date, which broke again whenever the local and
+    # UTC calendar dates differ (e.g. a 1am IST birth is still the previous day in
+    # UTC). 2027-03-15 is a Monday; sunrise in Delhi that day is ~06:34 IST.
+    results = {}
+    for hour in (0, 5, 7, 14, 23):
+        chart = build_chart(
+            name="t", birth_local=datetime(2027, 3, 15, hour, 0),
+            latitude=28.6139, longitude=77.2090, timezone_name="Asia/Kolkata",
+        )
+        results[hour] = chart["panchang"]["vara"]
+    assert results[0] == results[5] == "Sunday"
+    assert results[7] == results[14] == results[23] == "Monday"
+
+
+def test_sun_and_moon_are_never_retrograde():
+    # Regression test: swe.calc_ut()'s return tuple is (lon, lat, dist, speed_lon, ...).
+    # An earlier version of sidereal_longitudes read index [1] (latitude) as "speed" and
+    # omitted FLG_SPEED, so "retrograde" was really "southern ecliptic latitude" - and
+    # since Sun/Moon latitude hovers near zero, it flickered true/false near-randomly.
+    # Sun and Moon never actually go retrograde in geocentric longitude; this must hold
+    # for any date.
+    for ref in REFERENCE_CHARTS:
+        date_str, time_str = ref["datetime_local"].split("T")
+        chart = build_chart(
+            name=ref["id"], birth_local=datetime.fromisoformat(f"{date_str}T{time_str}"),
+            latitude=ref["latitude"], longitude=ref["longitude"], timezone_name=ref["timezone"],
+        )
+        for planet in chart["planets"]:
+            if planet["name"] in ("Sun", "Moon"):
+                assert not planet["retrograde"], f"{planet['name']} must never be retrograde ({ref['id']})"
+                assert planet["speed"] > 0

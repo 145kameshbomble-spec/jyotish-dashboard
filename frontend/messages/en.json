@@ -1,7 +1,7 @@
 {
   "app": { "title": "Jyotish Dashboard", "subtitle": "Accurate Vedic astrology, clearly explained" },
   "form": { "name": "Name", "date": "Date of birth", "time": "Time of birth", "uncertain": "Time uncertain by ± minutes", "place": "Place", "timezone": "Timezone", "ayanamsa": "Ayanamsa", "node": "Node type", "style": "Chart style", "calculate": "Calculate chart", "waking": "Waking up the calculation server, about 30-60 seconds..." },
-  "tabs": { "overview": "Overview", "charts": "Charts", "planets": "Planets", "strength": "Strength", "dasha": "Dasha", "panchang": "Panchang", "life_areas": "Life Areas", "yogas": "Yogas & Doshas", "remedies": "Remedies" },
+  "tabs": { "overview": "Overview", "charts": "Charts", "planets": "Planets", "strength": "Strength", "dasha": "Dasha", "panchang": "Panchang", "life_areas": "Life Areas", "yogas": "Yogas & Doshas", "remedies": "Remedies", "today": "Today", "this_month": "This Month", "year_ahead": "Year Ahead", "sade_sati": "Sade Sati" },
   "nav": { "howWeWork": "How we work", "back": "Back to dashboard" },
   "labels": {
     "yogas": "Yogas", "doshas": "Doshas", "byPlanet": "By planet", "forActiveDoshas": "For active doshas",
@@ -11,6 +11,18 @@
     "actionStrengthen": "strengthen", "actionPacify": "pacify",
     "why": "Why?", "ashtakavargaBindus": "Ashtakavarga SAV bindus",
     "showAbsent": "Show absent", "hideAbsent": "Hide absent",
-    "notPresent": "Not present in this chart."
+    "notPresent": "Not present in this chart.",
+    "loadingForecast": "Loading forecast...", "keyDates": "Key dates", "linkedRemedies": "Linked remedies",
+    "focusOn": "Focus on", "beCareful": "Be mindful of", "currentPhase": "Current phase",
+    "noActivePhase": "No Sade Sati or Dhaiya phase is active around this date.",
+    "lifetimeTimeline": "Lifetime timeline", "dhaiya": "Dhaiya / Kantaka Shani",
+    "labelSupportive": "supportive", "labelMixed": "mixed", "labelChallenging": "challenging", "labelNeutral": "neutral",
+    "phase_1_rising": "Rising phase (12th from Moon)", "phase_2_peak": "Peak phase (1st from Moon)", "phase_3_setting": "Setting phase (2nd from Moon)",
+    "fourth_house_dhaiya": "4th-house Dhaiya", "eighth_house_dhaiya": "8th-house Dhaiya",
+    "sunrise": "Sunrise", "sunset": "Sunset", "rahuKaal": "Rahu Kaal", "yamaganda": "Yamaganda",
+    "gulikaKaal": "Gulika Kaal", "abhijitMuhurta": "Abhijit Muhurta",
+    "taraBala": "Tara Bala", "chandraBala": "Chandra Bala",
+    "qualityGood": "good", "qualityCaution": "caution", "qualityAvoid": "avoid",
+    "clickCellHint": "Click a cell for reasons, key dates, and linked remedies."
   }
 }

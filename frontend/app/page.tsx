@@ -48,10 +48,15 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
   const [place, setPlace] = useState<any>(null);
   const [placeQuery, setPlaceQuery] = useState("Delhi");
   const [chart, setChart] = useState<any>(null);
+  const [birthRequest, setBirthRequest] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [waking, setWaking] = useState(false);
   const [showHowWeWork, setShowHowWeWork] = useState(false);
+  const [monthlyForecast, setMonthlyForecast] = useState<any>(null);
+  const [dailyForecast, setDailyForecast] = useState<any>(null);
+  const [sadeSati, setSadeSati] = useState<any>(null);
+  const [forecastLoading, setForecastLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -74,28 +79,57 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
       const lat = place?.latitude ?? 28.6139;
       const lon = place?.longitude ?? 77.209;
       const timezone = place?.timezone ?? "Asia/Kolkata";
+      const body = {
+        name: String(form.get("name") || "Birth Chart"),
+        date_of_birth: String(form.get("date") || "2000-02-29"),
+        time_of_birth: String(form.get("time") || "06:45"),
+        time_uncertain_minutes: Number(form.get("uncertain") || 0),
+        latitude: lat, longitude: lon, timezone, place_name: place?.name,
+        ayanamsa: String(form.get("ayanamsa") || "lahiri"),
+        node_type: String(form.get("node") || "mean"), chart_style: chartStyle,
+        language: locale,
+      };
       const res = await fetchWithWakeRetry(`${API}/api/chart`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: String(form.get("name") || "Birth Chart"),
-          date_of_birth: String(form.get("date") || "2000-02-29"),
-          time_of_birth: String(form.get("time") || "06:45"),
-          time_uncertain_minutes: Number(form.get("uncertain") || 0),
-          latitude: lat, longitude: lon, timezone, place_name: place?.name,
-          ayanamsa: String(form.get("ayanamsa") || "lahiri"),
-          node_type: String(form.get("node") || "mean"), chart_style: chartStyle,
-          language: locale,
-        }),
+        body: JSON.stringify(body),
       }, () => setWaking(true));
       setWaking(false);
       if (!res.ok) throw new Error((await res.json()).detail || "Unable to calculate chart");
       setChart(await res.json());
+      setBirthRequest(body);
+      setMonthlyForecast(null); setDailyForecast(null); setSadeSati(null);
     } catch (e: any) { setError(e.message); }
     setWaking(false);
     setLoading(false);
   }
 
-  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies"] as const;
+  async function loadForecast(kind: "monthly" | "daily" | "sade-sati", extra: Record<string, any>, setter: (v: any) => void) {
+    if (!birthRequest) return;
+    setForecastLoading(true);
+    try {
+      const res = await fetchWithWakeRetry(`${API}/api/forecast/${kind}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...birthRequest, ...extra }),
+      }, () => setWaking(true));
+      setWaking(false);
+      if (res.ok) setter(await res.json());
+    } catch { /* surfaced implicitly: the relevant tab just stays in its loading state */ }
+    setForecastLoading(false);
+  }
+
+  useEffect(() => {
+    if (!birthRequest) return;
+    // "This Month" and "Year Ahead" share one 12-month fetch: the forecast starts at the
+    // first of the current month, so this month is simply its first entry. Fetching
+    // different month counts per tab meant whichever tab opened first won, leaving the
+    // other with the wrong range.
+    if ((tab === "year_ahead" || tab === "this_month") && !monthlyForecast) loadForecast("monthly", { months: 12 }, setMonthlyForecast);
+    if (tab === "today" && !dailyForecast) loadForecast("daily", {}, setDailyForecast);
+    if (tab === "sade_sati" && !sadeSati) loadForecast("sade-sati", { horizon_years: 100 }, setSadeSati);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, birthRequest]);
+
+  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati"] as const;
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1e1b4b_0,_#080d1a_42%)]">
@@ -139,6 +173,10 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
               {tab === "life_areas" && <LifeAreas chart={chart} locale={locale} />}
               {tab === "yogas" && <YogasDoshas chart={chart} locale={locale} />}
               {tab === "remedies" && <Remedies chart={chart} locale={locale} />}
+              {tab === "today" && <TodayWidget report={dailyForecast} loading={forecastLoading} locale={locale} />}
+              {tab === "this_month" && <ThisMonth forecast={monthlyForecast} chart={chart} loading={forecastLoading} locale={locale} />}
+              {tab === "year_ahead" && <YearAhead forecast={monthlyForecast} chart={chart} loading={forecastLoading} locale={locale} />}
+              {tab === "sade_sati" && <SadeSatiPage report={sadeSati} loading={forecastLoading} locale={locale} />}
             </>
           ) : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
         </section>
@@ -362,6 +400,196 @@ function HowWeWork({ locale }: any) {
       {items.map(([title, body]) => (
         <Card key={title} title={title}><p className="text-sm text-slate-300">{body}</p></Card>
       ))}
+    </div>
+  );
+}
+
+function timeOnly(iso: string) {
+  return iso ? iso.slice(11, 16) + " UTC" : "-";
+}
+
+const FORECAST_LABEL_COLOR: Record<string, string> = {
+  supportive: "bg-emerald-600/70", mixed: "bg-amber-600/70", challenging: "bg-rose-700/70", neutral: "bg-slate-700",
+};
+const FORECAST_LABEL_KEY: Record<string, string> = {
+  supportive: "labelSupportive", mixed: "labelMixed", challenging: "labelChallenging", neutral: "labelNeutral",
+};
+const QUALITY_LABEL_KEY: Record<string, string> = { good: "qualityGood", caution: "qualityCaution", avoid: "qualityAvoid" };
+
+function ForecastLoading({ loading, locale }: { loading: boolean; locale: string }) {
+  const t = useTranslations();
+  if (!loading) return null;
+  return <p className="text-sm text-slate-400">{t("labels.loadingForecast")}</p>;
+}
+
+function TodayWidget({ report, loading, locale }: any) {
+  const t = useTranslations();
+  if (!report) return <ForecastLoading loading={loading} locale={locale} />;
+  const p = report.panchang;
+  const q = report.day_quality_periods;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Card title={t("tabs.panchang")}>
+        <dl className="space-y-2 text-sm">
+          <div className="flex justify-between"><dt>Tithi</dt><dd>{p.tithi.name}</dd></div>
+          <div className="flex justify-between"><dt>Vara</dt><dd>{p.vara}</dd></div>
+          <div className="flex justify-between"><dt>Nakshatra</dt><dd>{p.nakshatra}</dd></div>
+          <div className="flex justify-between"><dt>Yoga</dt><dd>{p.yoga}</dd></div>
+          <div className="flex justify-between"><dt>Karana</dt><dd>{p.karana}</dd></div>
+          <div className="flex justify-between"><dt>{t("labels.sunrise")}</dt><dd>{timeOnly(p.sunrise_utc)}</dd></div>
+          <div className="flex justify-between"><dt>{t("labels.sunset")}</dt><dd>{timeOnly(p.sunset_utc)}</dd></div>
+        </dl>
+      </Card>
+      <Card title="Day quality periods">
+        <dl className="space-y-2 text-sm">
+          <div className="flex justify-between"><dt>{t("labels.rahuKaal")}</dt><dd>{timeOnly(q.rahu_kaal.start_utc)} - {timeOnly(q.rahu_kaal.end_utc)}</dd></div>
+          <div className="flex justify-between"><dt>{t("labels.yamaganda")}</dt><dd>{timeOnly(q.yamaganda.start_utc)} - {timeOnly(q.yamaganda.end_utc)}</dd></div>
+          <div className="flex justify-between"><dt>{t("labels.gulikaKaal")}</dt><dd>{timeOnly(q.gulika_kaal.start_utc)} - {timeOnly(q.gulika_kaal.end_utc)}</dd></div>
+          <div className="flex justify-between"><dt>{t("labels.abhijitMuhurta")}</dt><dd>{timeOnly(q.abhijit_muhurta.start_utc)} - {timeOnly(q.abhijit_muhurta.end_utc)}</dd></div>
+        </dl>
+      </Card>
+      <Card title={t("labels.taraBala")}>
+        <p className="text-lg">{report.tara_bala.tara} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs text-white ${report.tara_bala.quality === "good" ? "bg-emerald-600/70" : report.tara_bala.quality === "avoid" ? "bg-rose-700/70" : "bg-amber-600/70"}`}>{t(`labels.${QUALITY_LABEL_KEY[report.tara_bala.quality]}`)}</span></p>
+        <p className="mt-1 text-xs text-slate-500">Count {report.tara_bala.count_from_natal_nakshatra} from your natal nakshatra</p>
+      </Card>
+      <Card title={t("labels.chandraBala")}>
+        <p className="text-lg">House {report.chandra_bala.house_from_natal_moon} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs text-white ${report.chandra_bala.quality === "good" ? "bg-emerald-600/70" : "bg-amber-600/70"}`}>{t(`labels.${QUALITY_LABEL_KEY[report.chandra_bala.quality]}`)}</span></p>
+        <p className="mt-1 text-xs text-slate-500">Transiting Moon's house from your natal Moon</p>
+      </Card>
+    </div>
+  );
+}
+
+function KeyDatesList({ events }: { events: any[] }) {
+  if (!events || events.length === 0) return null;
+  return (
+    <ul className="space-y-1 text-xs text-slate-400">
+      {events.map((e, i) => (
+        <li key={i}>
+          {e.date}: {e.planet ? `${e.planet} ` : ""}
+          {e.to_sign ? `enters ${e.to_sign}` : e.type === "retrograde_station" ? "turns retrograde" : e.type === "direct_station" ? "turns direct" : e.to_nakshatra ? `enters ${e.to_nakshatra}` : e.type === "mahadasha_change" ? `${e.lord} Mahadasha begins` : e.type === "antardasha_change" ? `${e.lord} Antardasha begins` : ""}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function linkedRemedyCards(chart: any, areas: string[]) {
+  const planets = new Set<string>();
+  areas.forEach((area) => (chart.life_areas[area]?.related_planets || []).forEach((p: string) => planets.add(p)));
+  return (chart.remedies.planets || []).filter((r: any) => planets.has(r.planet));
+}
+
+function LinkedRemedies({ chart, areas }: { chart: any; areas: string[] }) {
+  const t = useTranslations();
+  const cards = linkedRemedyCards(chart, areas);
+  if (cards.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <p className="mb-1 text-xs text-slate-500">{t("labels.linkedRemedies")}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {cards.map((r: any) => <div key={r.planet} className="rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-xs"><b className="text-violet-200">{r.planet}</b> - {r.reason}</div>)}
+      </div>
+    </div>
+  );
+}
+
+function ThisMonth({ forecast, chart, loading, locale }: any) {
+  const t = useTranslations();
+  if (!forecast) return <ForecastLoading loading={loading} locale={locale} />;
+  const month = forecast.months[0];
+  const areaEntries = Object.entries(forecast.areas).map(([area, months]: [string, any]) => ({ area, ...months[0] }));
+  const focusOn = areaEntries.filter((e) => e.label === "supportive").map((e) => chart.life_areas[e.area].title_en);
+  const beCareful = areaEntries.filter((e) => e.label === "challenging").map((e) => e.area);
+
+  return (
+    <div className="grid gap-4">
+      <Card title={month.month}>
+        {focusOn.length > 0 && <p className="text-sm text-emerald-300">{t("labels.focusOn")}: {focusOn.join(", ")}</p>}
+        {beCareful.length > 0 && <p className="mt-2 text-sm text-amber-300">{t("labels.beCareful")}: {beCareful.map((a) => chart.life_areas[a].title_en).join(", ")}</p>}
+        <div className="mt-3"><p className="mb-1 text-xs text-slate-500">{t("labels.keyDates")}</p><KeyDatesList events={month.key_dates} /></div>
+        <LinkedRemedies chart={chart} areas={beCareful.length ? beCareful : areaEntries.map((e) => e.area)} />
+      </Card>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {areaEntries.map((e) => (
+          <div key={e.area} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
+            <div className="flex items-center justify-between"><span className="font-medium text-violet-200">{chart.life_areas[e.area].title_en}</span><span className={`rounded-full px-2 py-0.5 text-[10px] uppercase text-white ${FORECAST_LABEL_COLOR[e.label]}`}>{t(`labels.${FORECAST_LABEL_KEY[e.label]}`)}</span></div>
+            <ul className="mt-2 space-y-1 text-xs text-slate-400">{e.reasons.map((r: string, i: number) => <li key={i}>- {r}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function YearAhead({ forecast, chart, loading, locale }: any) {
+  const t = useTranslations();
+  const [selected, setSelected] = useState<{ area: string; index: number } | null>(null);
+  if (!forecast) return <ForecastLoading loading={loading} locale={locale} />;
+  const areaKeys = Object.keys(forecast.areas);
+  const selectedEntry = selected ? forecast.areas[selected.area][selected.index] : null;
+
+  return (
+    <div className="grid gap-4">
+      <Card title={t("tabs.year_ahead")}>
+        <p className="mb-3 text-xs text-slate-500">{t("labels.clickCellHint")}</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead><tr><th className="p-1 text-left"> </th>{forecast.months.map((m: any) => <th key={m.month} className="p-1 text-center text-slate-400">{m.month.slice(5)}</th>)}</tr></thead>
+            <tbody>
+              {areaKeys.map((area) => (
+                <tr key={area}>
+                  <td className="whitespace-nowrap p-1 text-slate-300">{chart.life_areas[area].title_en}</td>
+                  {forecast.areas[area].map((entry: any, i: number) => (
+                    <td key={i} className="p-0.5">
+                      <button
+                        onClick={() => setSelected({ area, index: i })}
+                        className={`h-6 w-full rounded ${FORECAST_LABEL_COLOR[entry.label]} ${selected?.area === area && selected?.index === i ? "ring-2 ring-white" : ""}`}
+                        title={`${chart.life_areas[area].title_en} - ${entry.month}`}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      {selectedEntry && (
+        <Card title={`${chart.life_areas[selected!.area].title_en} - ${selectedEntry.month}`}>
+          <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium text-white ${FORECAST_LABEL_COLOR[selectedEntry.label]}`}>{t(`labels.${FORECAST_LABEL_KEY[selectedEntry.label]}`)}</span>
+          <ul className="mt-3 space-y-1 text-sm text-slate-300">{selectedEntry.reasons.map((r: string, i: number) => <li key={i}>- {r}</li>)}</ul>
+          <div className="mt-3"><p className="mb-1 text-xs text-slate-500">{t("labels.keyDates")}</p><KeyDatesList events={selectedEntry.key_dates} /></div>
+          <LinkedRemedies chart={chart} areas={[selected!.area]} />
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function SadeSatiPage({ report, loading, locale }: any) {
+  const t = useTranslations();
+  if (!report) return <ForecastLoading loading={loading} locale={locale} />;
+  const timeline = [...report.sade_sati_periods, ...report.dhaiya_periods].sort((a, b) => a.start.localeCompare(b.start));
+  const current = report.current_sade_sati_phase || report.current_dhaiya;
+
+  return (
+    <div className="grid gap-4">
+      <Card title={t("labels.currentPhase")}>
+        {current ? (
+          <p className="text-sm text-slate-200">{t(`labels.${current.label}`)} ({current.start} - {current.end})</p>
+        ) : <p className="text-sm text-slate-400">{t("labels.noActivePhase")}</p>}
+      </Card>
+      <Card title={t("labels.lifetimeTimeline")}>
+        <div className="max-h-[32rem] space-y-2 overflow-y-auto text-sm">
+          {timeline.map((p, i) => (
+            <div key={i} className={`flex justify-between rounded-lg border border-slate-800 p-2 ${current && current.start === p.start ? "bg-violet-900/30" : "bg-slate-900/40"}`}>
+              <span>{t(`labels.${p.label}`)}</span>
+              <span className="text-slate-400">{p.start} - {p.end}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

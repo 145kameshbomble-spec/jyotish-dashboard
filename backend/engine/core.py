@@ -53,16 +53,19 @@ def julian_day_utc(dt: datetime) -> float:
 def sidereal_longitudes(jd_ut: float, ayanamsa: str = "lahiri", node_type: str = "mean") -> dict:
     swe.set_sid_mode(ayanamsa_id(ayanamsa), 0, 0)
     ayanamsa_value = swe.get_ayanamsa_ut(jd_ut)
+    flags = swe.FLG_SWIEPH | swe.FLG_SPEED
     result = {}
     for name, planet_id in PLANETS.items():
-        longitude, speed = swe.calc_ut(jd_ut, planet_id, swe.FLG_SWIEPH)[0][:2]
+        values = swe.calc_ut(jd_ut, planet_id, flags)[0]
+        longitude, latitude, speed_lon = values[0], values[1], values[3]
         sidereal = norm360(longitude - ayanamsa_value)
-        result[name] = {"longitude": sidereal, "latitude": float(swe.calc_ut(jd_ut, planet_id, swe.FLG_SWIEPH)[0][1]), "speed": float(speed), "retrograde": speed < 0}
+        result[name] = {"longitude": sidereal, "latitude": float(latitude), "speed": float(speed_lon), "retrograde": speed_lon < 0}
 
     node_id = swe.MEAN_NODE if node_type.lower() == "mean" else swe.TRUE_NODE
-    rahu_tropical = swe.calc_ut(jd_ut, node_id, swe.FLG_SWIEPH)[0][0]
+    node_values = swe.calc_ut(jd_ut, node_id, flags)[0]
+    rahu_tropical = node_values[0]
     rahu = norm360(rahu_tropical - ayanamsa_value)
-    result["Rahu"] = {"longitude": rahu, "latitude": 0.0, "speed": float(swe.calc_ut(jd_ut, node_id, swe.FLG_SWIEPH)[0][3]), "retrograde": True}
+    result["Rahu"] = {"longitude": rahu, "latitude": 0.0, "speed": float(node_values[3]), "retrograde": True}
     ketu = norm360(rahu + 180)
     result["Ketu"] = {"longitude": ketu, "latitude": 0.0, "speed": result["Rahu"]["speed"], "retrograde": True}
     return result

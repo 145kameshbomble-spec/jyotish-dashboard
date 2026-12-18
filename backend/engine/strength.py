@@ -31,23 +31,77 @@ def shadbala(longitudes: dict, lagna: float, jd_ut: float) -> dict:
     return result
 
 
-ASHTAKAVARGA_POSITIONS = {
-    "Sun": [1,2,4,7,8,9,10,11], "Moon": [2,3,5,6,9,10,11,12],
-    "Mars": [1,2,4,7,8,10,11,12], "Mercury": [1,3,5,6,9,10,11,12],
-    "Jupiter": [1,2,3,4,7,9,10,12], "Venus": [1,2,3,4,5,8,9,11,12],
-    "Saturn": [3,5,6,10,11,12],
+# Full classical Bhinnashtakavarga: for each of the 7 grahas, the houses (counted from
+# each of 8 contributing reference points - the 7 grahas plus the lagna) that
+# classically contribute a bindu. This is the standard published table (every
+# contributor's house-count sums to that planet's well-known total bindu count - Sun
+# 48, Moon 49, Mars 39, Mercury 54, Jupiter 56, Venus 52, Saturn 39 - which this module
+# self-checks at import time); source_status is still needs_review per the product
+# principle of never citing a specific verse without checking it.
+ASHTAKAVARGA_TABLE = {
+    "Sun": {
+        "Sun": [1, 2, 4, 7, 8, 9, 10, 11], "Moon": [3, 6, 10, 11],
+        "Mars": [1, 2, 4, 7, 8, 9, 10, 11], "Mercury": [3, 5, 6, 9, 10, 11, 12],
+        "Jupiter": [5, 6, 9, 11], "Venus": [6, 7, 12],
+        "Saturn": [1, 2, 4, 7, 8, 9, 10, 11], "Lagna": [3, 4, 6, 10, 11, 12],
+    },
+    "Moon": {
+        "Sun": [3, 6, 7, 8, 10, 11], "Moon": [1, 3, 6, 7, 10, 11],
+        "Mars": [2, 3, 5, 6, 9, 10, 11], "Mercury": [1, 3, 4, 5, 7, 8, 10, 11],
+        "Jupiter": [1, 4, 7, 8, 10, 11, 12], "Venus": [3, 4, 5, 7, 9, 10, 11],
+        "Saturn": [3, 5, 6, 11], "Lagna": [3, 6, 10, 11],
+    },
+    "Mars": {
+        "Sun": [3, 5, 6, 10, 11], "Moon": [3, 6, 11],
+        "Mars": [1, 2, 4, 7, 8, 10, 11], "Mercury": [3, 5, 6, 11],
+        "Jupiter": [6, 10, 11, 12], "Venus": [6, 8, 11, 12],
+        "Saturn": [1, 4, 7, 8, 9, 10, 11], "Lagna": [1, 3, 6, 10, 11],
+    },
+    "Mercury": {
+        "Sun": [5, 6, 9, 11, 12], "Moon": [2, 4, 6, 8, 10, 11],
+        "Mars": [1, 2, 4, 7, 8, 9, 10, 11], "Mercury": [1, 3, 5, 6, 9, 10, 11, 12],
+        "Jupiter": [6, 8, 11, 12], "Venus": [1, 2, 3, 4, 5, 8, 9, 11],
+        "Saturn": [1, 2, 4, 7, 8, 9, 10, 11], "Lagna": [1, 2, 4, 6, 8, 10, 11],
+    },
+    "Jupiter": {
+        "Sun": [1, 2, 3, 4, 7, 8, 9, 10, 11], "Moon": [2, 5, 7, 9, 11],
+        "Mars": [1, 2, 4, 7, 8, 10, 11], "Mercury": [1, 2, 4, 5, 6, 9, 10, 11],
+        "Jupiter": [1, 2, 3, 4, 7, 8, 10, 11], "Venus": [2, 5, 6, 9, 10, 11],
+        "Saturn": [3, 5, 6, 12], "Lagna": [1, 2, 4, 5, 6, 7, 9, 10, 11],
+    },
+    "Venus": {
+        "Sun": [8, 11, 12], "Moon": [1, 2, 3, 4, 5, 8, 9, 11, 12],
+        "Mars": [3, 5, 6, 9, 11, 12], "Mercury": [3, 5, 6, 9, 11],
+        "Jupiter": [5, 8, 9, 10, 11], "Venus": [1, 2, 3, 4, 5, 8, 9, 10, 11],
+        "Saturn": [3, 4, 5, 8, 9, 10, 11], "Lagna": [1, 2, 3, 4, 5, 8, 9, 11],
+    },
+    "Saturn": {
+        "Sun": [1, 2, 4, 7, 8, 10, 11], "Moon": [3, 6, 11],
+        "Mars": [3, 5, 6, 10, 11, 12], "Mercury": [6, 8, 9, 10, 11, 12],
+        "Jupiter": [5, 6, 11, 12], "Venus": [6, 11, 12],
+        "Saturn": [3, 5, 6, 11], "Lagna": [1, 3, 4, 6, 10, 11],
+    },
 }
+_EXPECTED_BAV_TOTAL = {"Sun": 48, "Moon": 49, "Mars": 39, "Mercury": 54, "Jupiter": 56, "Venus": 52, "Saturn": 39}
+for _planet, _contributors in ASHTAKAVARGA_TABLE.items():
+    _total = sum(len(_houses) for _houses in _contributors.values())
+    assert _total == _EXPECTED_BAV_TOTAL[_planet], (
+        f"Ashtakavarga table for {_planet} sums to {_total}, expected {_EXPECTED_BAV_TOTAL[_planet]}"
+    )
 
 
 def ashtakavarga(longitudes: dict, lagna: float) -> dict:
+    contributor_sign = {
+        "Lagna": sign_index(lagna),
+        **{name: sign_index(longitudes[name]["longitude"]) for name in ASHTAKAVARGA_TABLE["Sun"] if name != "Lagna"},
+    }
     bav = {}
-    for planet in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"):
-        positions = ASHTAKAVARGA_POSITIONS[planet]
-        lon_sign = (sign_index(longitudes[planet]["longitude"])+1)
-        row = []
-        for sign in range(1, 13):
-            distance = ((sign - lon_sign) % 12) + 1
-            row.append(1 if distance in positions else 0)
+    for planet, contributors in ASHTAKAVARGA_TABLE.items():
+        row = [0] * 12
+        for contributor, houses in contributors.items():
+            base = contributor_sign[contributor]
+            for house in houses:
+                row[(base + house - 1) % 12] += 1
         bav[planet] = row
 
     sav = [sum(bav[p][sign] for p in bav) for sign in range(12)]

@@ -34,12 +34,45 @@ This document describes Phase 1 formulas and identifies review status. Where a c
 - Yoga = (Sun longitude + Moon longitude) / 360 × 27, mapped cyclically.
 - Karana = half-tithi sequence.
 - Sunrise/sunset use Swiss Ephemeris geographic rise/set routines.
+- **Fixed during Phase 3, two related bugs**: (1) sunrise was found via
+  `swe.rise_trans` searching *forward* from the exact birth/reference moment - for any
+  birth after that day's actual local sunrise (the common case), this silently returned
+  the *following* day's sunrise instead, and sunset was a flat `sunrise + 12h`
+  approximation. Fixed by searching forward from that civil day's local midnight
+  (`sunrise_sunset_for_local_date`, using the already-resolved IANA zone) and then
+  finding the next sunset after the correct sunrise - both the birth chart's `panchang`
+  and the Phase 3 daily report now get the right calendar day's real sunrise/sunset.
+  (2) The sunrise-based `vara` shift then subtracted a day from the UTC *moment*
+  rather than the local *calendar date*, which silently broke whenever the two differ
+  (e.g. a 1am IST birth is already the previous day in UTC) - a day's extra, wrong
+  shift. Both are covered by
+  `test_vara_is_stable_across_birth_time_of_day_and_shifts_only_at_sunrise`.
 
 ## Strength and Ashtakavarga
 - Shadbala components are represented as sthana, dig, kala, chesta, naisargika and drik values.
 - Components are summed and converted to rupas by division by 60.
 - Required minimum rupas are traditional Parashari working defaults and should be reviewed against the chosen source edition.
-- Ashtakavarga implementation supplies all seven BAVs and SAV as bindu grids. The bindu maps are provisional; source_status = needs_review.
+- **Fixed during Phase 3**: Ashtakavarga (`backend/engine/strength.py`) now implements the
+  full classical 8-contributor Bhinnashtakavarga (each of the 7 grahas' BAV is built from
+  houses counted from all 7 grahas *and* the lagna, not just the planet's own position),
+  producing the real 0-8-per-contributor / 0-56-per-sign SAV scale. The table is
+  self-checked at import time against the well-known total-bindu benchmarks (Sun 48,
+  Moon 49, Mars 39, Mercury 54, Jupiter 56, Venus 52, Saturn 39). The previous
+  single-contributor version produced only a 0-7 scale, which silently made the Phase 2
+  life-area SAV signal (calibrated to the correct 28-strong/20-weak classical
+  benchmarks) always read as weak - this is now fixed as a side effect of the proper
+  implementation, with no change needed to the Phase 2 thresholds themselves.
+  `source_status` stays `needs_review` (no specific verse cited) but confidence is
+  higher now that all seven per-planet checksums match the standard reference totals.
+- **Fixed during Phase 3**: `sidereal_longitudes` (`backend/engine/core.py`) was reading
+  `swe.calc_ut()`'s index [1] (ecliptic latitude) as "speed" and never passed
+  `FLG_SPEED`, so the `retrograde` flag was actually tracking latitude's sign, not
+  motion - meaningless for Sun/Moon (whose latitude hovers near zero) and wrong for
+  every other planet too. Fixed to read index [3] (speed in longitude) with
+  `FLG_SPEED` set. This affects the `retrograde` flag shown on the Planets tab, the
+  Mercury/Venus retrograde combustion-orb widening, and is required for Phase 3's
+  station detection. A regression test (`test_sun_and_moon_are_never_retrograde`)
+  guards against this recurring.
 
 ## Timezone and Place
 - Historical offsets use IANA `zoneinfo`, including pre-1955 India, war time and DST rules.
@@ -107,3 +140,85 @@ This document describes Phase 1 formulas and identifies review status. Where a c
 - **Known gap**: `supporting_factors`/`challenging_factors` strings inside life-area
   summaries (e.g. "Saturn (debilitation)") are generated in English only; the rest of
   the Phase 2 UI (ratings, status badges, rule text) is fully bilingual.
+
+## Phase 3: Transits, Monthly Forecast, Daily Panchang
+
+### Transits (`backend/forecast`)
+- **Daily positions** are sampled at noon UTC per day (`daily_positions.py`). This is
+  day-level forecasting, so ingress/station/nakshatra-change dates are accurate to the
+  day, which is what a monthly/yearly view needs.
+- **Sign ingresses, retrograde/direct stations, nakshatra changes** (`events.py`) are
+  found by detecting day-to-day transitions in that series. Stations are read from the
+  real speed-in-longitude (see the Phase 3 fix noted under Astronomy above); Rahu/Ketu
+  are excluded since this engine treats them as permanently retrograde, and nakshatra
+  changes are tracked only for the slow grahas (Jupiter, Saturn, Rahu, Ketu). The
+  Moon's ingresses are filtered out of "key dates" - it changes sign every ~2.5 days,
+  too often to be a notable date next to the slower grahas. `dasha_changes` adds
+  mahadasha/antardasha start dates in range.
+- **Gochar** (`gochar.py`) reports, for every graha, its house from the natal Moon and
+  from the natal lagna, whether that house is classically favourable, and whether
+  **Vedha** (obstruction) cancels it. **Confidence note**: the favourable-house table is
+  the standard one reproduced in essentially every Jyotish text and software package and
+  is solid; the Vedha pair table is considerably less standardised across texts, and
+  this implementation should be treated as illustrative and verified by an astrologer
+  before being relied on - it is flagged for priority review ahead of the rest of the
+  `needs_review` material.
+- **Ashtakavarga transit strength** (`ashtakavarga_transit.py`) looks up the natal BAV
+  bindus of the transiting graha for the sign it currently occupies, plus that sign's
+  SAV - the natal grids are fixed at birth, which is what classical transit practice
+  reads against. This is now meaningful because the Ashtakavarga engine itself was
+  corrected to the real 0-8 / 0-56 scale (see Strength and Ashtakavarga above).
+- **Sade Sati and Dhaiya/Kantaka Shani** (`sade_sati.py`) are derived from Saturn's
+  actual sign over a lifetime horizon (default 100 years), not the usual flat
+  "2.5 years per phase" estimate, so boundaries follow Saturn's real, unequal, and
+  retrograde-interrupted sign durations - a retrograde re-entry near a cusp correctly
+  shows as separate periods. The scan steps 5 days and bisects to the exact transition
+  day; `test_sade_sati_coarse_scan_matches_a_brute_force_daily_scan` pins this against a
+  day-by-day scan over a 20-year window.
+- **Jupiter-Saturn double transit** (`jupiter_saturn_double_transit.py`) flags date
+  ranges where both Jupiter and Saturn simultaneously influence the same house from the
+  natal lagna, by occupation or their classical full aspects (Jupiter 5/7/9,
+  Saturn 3/7/10).
+
+### Monthly scoring engine (`monthly_score.py`, weights in `weights.py`)
+For each month and life area, four inputs are combined, weighted by `weights.py`
+(natal 0.35 / dasha 0.25 / transit 0.30 / Sade Sati 0.10 - these must sum to 1.0,
+asserted at import):
+1. **Natal promise** - the Phase 2 life-area `strength_score` ("you cannot get what the
+   chart doesn't promise").
+2. **Dasha** - whether the active mahadasha/antardasha lord is this area's house lord or
+   karaka (positive), or a dusthana lord (negative). *Pratyantardasha is not included:
+   the Phase 1 engine does not compute that level yet (noted under Vimshottari above).*
+3. **Transit** - gochar favourability (after Vedha) for the area's house lord and
+   karakas, their Ashtakavarga transit bindus (5+ positive, 2 or fewer negative), and a
+   bonus when a Jupiter-Saturn double transit falls on the area's house.
+4. **Sade Sati / Dhaiya** - a dampening applied while a phase is active (peak phase
+   weighted heaviest), treated as a general life-circumstances factor rather than tied
+   to one house.
+
+Output per area per month: score (clipped to -2..+2), label, the **top 3 reasons ranked
+by their actual weighted contribution** (not by text length or rule order), and that
+month's key dates. **The agreement rule**: a "supportive" or "challenging" label is only
+used when at least two of {natal promise, dasha, transit} agree in sign with the overall
+score; otherwise the label softens to "mixed", regardless of how large the score is.
+`test_two_of_three_agreement_rule_softens_the_label` tests this directly.
+
+### Daily (`daily.py`)
+- Rahu Kaal, Yamaganda, and Gulika Kaal come from splitting sunrise-to-sunset into 8
+  equal parts and taking the weekday's segment; Abhijit Muhurta is the 8th of 15 equal
+  muhurtas across the same span. The weekday-to-segment tables are the ones used by
+  common panchang calculators (`needs_review`). These depend on a real sunset, which is
+  why the sunrise/sunset fix described above was needed.
+- **Tara Bala** counts from the natal Moon's nakshatra to the day's Moon nakshatra and
+  maps the count onto the 9-fold Tara cycle (Janma..Parama Mitra) with good/caution/avoid
+  quality. **Chandra Bala** is the transiting Moon's house from the natal Moon, read as
+  good in 1/3/6/7/10/11 - the same house set as the Moon's gochar row, as classically.
+
+### Performance note
+pyswisseph runs roughly 10x slower on a worker thread than on the main thread, and
+FastAPI runs sync endpoints in a threadpool - so ephemeris call count matters much more
+in the API than a local script suggests. The lifetime Sade Sati scan originally sampled
+all nine grahas every day for a century and took ~16s per request on the server; the
+single-graha, 5-day-step, bisect-refined version takes ~0.5s. `/api/forecast/monthly`
+(12 months) now responds in ~1.3s rather than ~16.6s, which matters on Render's free
+plan in particular.

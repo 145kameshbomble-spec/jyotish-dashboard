@@ -172,6 +172,7 @@ def life_area_summary(chart: dict, area: str) -> dict:
         "supporting_factors": supporting, "challenging_factors": challenging,
         "ashtakavarga_sav_bindus": sav_bindus,
         "rule_ids": rule_ids, "related_rules": related_rules,
+        "related_planets": contributing,
     }
 
 

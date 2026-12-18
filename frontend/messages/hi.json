@@ -1,7 +1,7 @@
 {
   "app": { "title": "ज्योतिष डैशबोर्ड", "subtitle": "सटीक वैदिक ज्योतिष, स्पष्ट व्याख्या के साथ" },
   "form": { "name": "नाम", "date": "जन्म तिथि", "time": "जन्म समय", "uncertain": "समय का अनिश्चितता ± मिनट", "place": "स्थान", "timezone": "समय क्षेत्र", "ayanamsa": "अयनांश", "node": "राहु प्रकार", "style": "कुंडली शैली", "calculate": "कुंडली बनाएं", "waking": "गणना सर्वर को सक्रिय किया जा रहा है, लगभग 30-60 सेकंड..." },
-  "tabs": { "overview": "सारांश", "charts": "चार्ट", "planets": "ग्रह", "strength": "बल", "dasha": "दशा", "panchang": "पंचांग", "life_areas": "जीवन-क्षेत्र", "yogas": "योग व दोष", "remedies": "उपाय" },
+  "tabs": { "overview": "सारांश", "charts": "चार्ट", "planets": "ग्रह", "strength": "बल", "dasha": "दशा", "panchang": "पंचांग", "life_areas": "जीवन-क्षेत्र", "yogas": "योग व दोष", "remedies": "उपाय", "today": "आज", "this_month": "इस महीने", "year_ahead": "आगामी वर्ष", "sade_sati": "साढ़े साती" },
   "nav": { "howWeWork": "हम कैसे काम करते हैं", "back": "डैशबोर्ड पर वापस जाएं" },
   "labels": {
     "yogas": "योग", "doshas": "दोष", "byPlanet": "ग्रह अनुसार", "forActiveDoshas": "सक्रिय दोषों के लिए",
@@ -11,6 +11,18 @@
     "actionStrengthen": "सशक्त करें", "actionPacify": "शांत करें",
     "why": "क्यों?", "ashtakavargaBindus": "अष्टकवर्ग SAV बिंदु",
     "showAbsent": "अनुपस्थित दिखाएं", "hideAbsent": "अनुपस्थित छिपाएं",
-    "notPresent": "इस कुंडली में उपस्थित नहीं है।"
+    "notPresent": "इस कुंडली में उपस्थित नहीं है।",
+    "loadingForecast": "पूर्वानुमान लोड हो रहा है...", "keyDates": "महत्वपूर्ण तिथियां", "linkedRemedies": "संबंधित उपाय",
+    "focusOn": "इस पर ध्यान दें", "beCareful": "इसका ध्यान रखें", "currentPhase": "वर्तमान चरण",
+    "noActivePhase": "इस तिथि के आसपास कोई साढ़े साती या ढैय्या चरण सक्रिय नहीं है।",
+    "lifetimeTimeline": "जीवनकाल समयरेखा", "dhaiya": "ढैय्या / कंटक शनि",
+    "labelSupportive": "सहायक", "labelMixed": "मिश्रित", "labelChallenging": "चुनौतीपूर्ण", "labelNeutral": "तटस्थ",
+    "phase_1_rising": "आरंभिक चरण (चंद्र से द्वादश)", "phase_2_peak": "शिखर चरण (चंद्र से प्रथम)", "phase_3_setting": "समापन चरण (चंद्र से द्वितीय)",
+    "fourth_house_dhaiya": "चतुर्थ भाव ढैय्या", "eighth_house_dhaiya": "अष्टम भाव ढैय्या",
+    "sunrise": "सूर्योदय", "sunset": "सूर्यास्त", "rahuKaal": "राहु काल", "yamaganda": "यमगंड",
+    "gulikaKaal": "गुलिक काल", "abhijitMuhurta": "अभिजीत मुहूर्त",
+    "taraBala": "तारा बल", "chandraBala": "चंद्र बल",
+    "qualityGood": "अच्छा", "qualityCaution": "सावधानी", "qualityAvoid": "टालें",
+    "clickCellHint": "कारण, महत्वपूर्ण तिथियां और संबंधित उपाय देखने के लिए किसी सेल पर क्लिक करें।"
   }
 }

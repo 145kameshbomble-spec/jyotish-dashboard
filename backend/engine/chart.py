@@ -51,7 +51,7 @@ def build_chart(
     divisional = divisional_charts(longitudes, lagna["longitude"])
     combust, wars = combustion_and_war(longitudes)
 
-    birth_panchang = panchang(jd_ut, latitude, longitude, birth_utc)
+    birth_panchang = panchang(jd_ut, latitude, longitude, birth_utc, zone)
     dasha = vimshottari_dasha(longitudes["Moon"]["longitude"], birth_utc, year_days)
     shadbala_values = shadbala(longitudes, lagna["longitude"], jd_ut)
     vargas = ashtakavarga(longitudes, lagna["longitude"])
