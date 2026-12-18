@@ -6,7 +6,38 @@ import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 import { ChartGrid } from "../components/ChartGrid";
 
-const API = "http://127.0.0.1:8000";
+const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
+// Render's free plan spins the backend down after inactivity; the first request can
+// take 30-60s to get a response while it wakes up. Rather than surface that as an
+// error, keep retrying quietly and let the caller show a friendly "waking up" message.
+async function fetchWithWakeRetry(url: string, options: RequestInit, onWaking: () => void): Promise<Response> {
+  const start = Date.now();
+  const maxWaitMs = 90000;
+  const perAttemptTimeoutMs = 10000;
+  const retryDelayMs = 3000;
+  let wakingShown = false;
+
+  for (;;) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), perAttemptTimeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      if (res.status >= 500 && Date.now() - start < maxWaitMs) {
+        if (!wakingShown) { onWaking(); wakingShown = true; }
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      clearTimeout(timer);
+      if (Date.now() - start >= maxWaitMs) throw err;
+      if (!wakingShown) { onWaking(); wakingShown = true; }
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    }
+  }
+}
 
 function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (locale: "en" | "hi") => void }) {
   const t = useTranslations();
@@ -19,25 +50,31 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
   const [chart, setChart] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [waking, setWaking] = useState(false);
   const [showHowWeWork, setShowHowWeWork] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
       if (placeQuery.length < 2) return;
-      const res = await fetch(`${API}/api/places?q=${encodeURIComponent(placeQuery)}&limit=8`);
-      if (res.ok) setPlaces((await res.json()).places || []);
+      try {
+        const res = await fetchWithWakeRetry(`${API}/api/places?q=${encodeURIComponent(placeQuery)}&limit=8`, {}, () => setWaking(true));
+        setWaking(false);
+        if (res.ok) setPlaces((await res.json()).places || []);
+      } catch {
+        setWaking(false); // background search; fail silently rather than blocking the form
+      }
     }, 250);
     return () => clearTimeout(timer);
   }, [placeQuery]);
 
   async function calculate() {
-    setLoading(true); setError("");
+    setLoading(true); setError(""); setWaking(false);
     try {
       const form = new FormData(document.querySelector("form") as HTMLFormElement);
       const lat = place?.latitude ?? 28.6139;
       const lon = place?.longitude ?? 77.209;
       const timezone = place?.timezone ?? "Asia/Kolkata";
-      const res = await fetch(`${API}/api/chart`, {
+      const res = await fetchWithWakeRetry(`${API}/api/chart`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: String(form.get("name") || "Birth Chart"),
@@ -49,10 +86,12 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
           node_type: String(form.get("node") || "mean"), chart_style: chartStyle,
           language: locale,
         }),
-      });
+      }, () => setWaking(true));
+      setWaking(false);
       if (!res.ok) throw new Error((await res.json()).detail || "Unable to calculate chart");
       setChart(await res.json());
     } catch (e: any) { setError(e.message); }
+    setWaking(false);
     setLoading(false);
   }
 
@@ -82,6 +121,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
             <label className="block text-sm text-slate-300">{t("form.ayanamsa")}<select name="ayanamsa" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="lahiri">Lahiri</option><option value="raman">Raman</option><option value="kp">KP</option><option value="true_chitrapaksha">True Chitrapaksha</option></select></label>
             <label className="block text-sm text-slate-300">{t("form.node")}<select name="node" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="mean">Mean</option><option value="true">True</option></select></label>
             <button disabled={loading} className="w-full rounded-lg bg-violet-600 px-4 py-3 font-medium text-white hover:bg-violet-500 disabled:opacity-50">{loading ? "…" : t("form.calculate")}</button>
+            {waking && <p className="text-sm text-sky-300">{t("form.waking")}</p>}
             {error && <p className="text-sm text-rose-300">{error}</p>}
           </form>
         </aside>

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
+from contextlib import asynccontextmanager
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.config import ALLOWED_ORIGINS
 from backend.engine.chart import build_chart
 from backend.engine.places import search_places, timezone_for
 from backend.remedies.engine import dosha_remedies, planet_remedies
@@ -13,8 +16,32 @@ from backend.rules.engine import evaluate_doshas, evaluate_yogas
 from backend.rules.readings import all_readings
 from backend.rules.synthesis import all_life_areas
 
-app = FastAPI(title="Jyotish Dashboard API", version="1.0", docs_url="/docs", openapi_url="/openapi.json")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+try:
+    import resource
+except ImportError:  # Windows has no `resource` module; Render's containers are Linux.
+    resource = None
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("jyotish.startup")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if resource is not None:
+        peak_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        logger.info("Startup peak memory: %.1f MB", peak_kb / 1024)
+    else:
+        logger.info("Startup peak memory: unavailable on this platform")
+    yield
+
+
+app = FastAPI(title="Jyotish Dashboard API", version="1.0", docs_url="/docs", openapi_url="/openapi.json", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.get("/health")
+def health_check() -> dict:
+    return {"status": "ok"}
 
 
 class ChartRequest(BaseModel):

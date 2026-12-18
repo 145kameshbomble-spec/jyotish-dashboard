@@ -33,4 +33,10 @@ npm test
 
 ## Principles and methods
 
-See `docs/PRINCIPLES.md` and `docs/METHODS.md`.
+See `docs/PRINCIPLES.md`, `docs/METHODS.md`, and `docs/RULES.md`.
+
+## Deployment
+
+Backend on Render (free plan, via `render.yaml`), frontend on Vercel. See
+`docs/DEPLOY.md` for the full step-by-step. Config is entirely environment-variable
+driven - see `.env.example` (backend) and `frontend/.env.example` (frontend).

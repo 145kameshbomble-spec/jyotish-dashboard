@@ -11,6 +11,12 @@ def test_health():
     assert response.json()["schema_version"] == "1.0"
 
 
+def test_plain_health_endpoint_for_render_healthcheck():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_places_endpoint():
     response = client.get("/api/places?q=Delhi&limit=3")
     assert response.status_code == 200

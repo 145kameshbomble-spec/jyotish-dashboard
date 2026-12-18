@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone, tzinfo
-from pathlib import Path
 from typing import Iterable
 
 import swisseph as swe
 
-EPHE_PATH = Path(__file__).resolve().parents[1] / "data" / "ephe"
+from backend.config import EPHE_PATH
+
 swe.set_ephe_path(str(EPHE_PATH))
 
 PLANETS = {

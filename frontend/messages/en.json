@@ -1,6 +1,6 @@
 {
   "app": { "title": "Jyotish Dashboard", "subtitle": "Accurate Vedic astrology, clearly explained" },
-  "form": { "name": "Name", "date": "Date of birth", "time": "Time of birth", "uncertain": "Time uncertain by ± minutes", "place": "Place", "timezone": "Timezone", "ayanamsa": "Ayanamsa", "node": "Node type", "style": "Chart style", "calculate": "Calculate chart" },
+  "form": { "name": "Name", "date": "Date of birth", "time": "Time of birth", "uncertain": "Time uncertain by ± minutes", "place": "Place", "timezone": "Timezone", "ayanamsa": "Ayanamsa", "node": "Node type", "style": "Chart style", "calculate": "Calculate chart", "waking": "Waking up the calculation server, about 30-60 seconds..." },
   "tabs": { "overview": "Overview", "charts": "Charts", "planets": "Planets", "strength": "Strength", "dasha": "Dasha", "panchang": "Panchang", "life_areas": "Life Areas", "yogas": "Yogas & Doshas", "remedies": "Remedies" },
   "nav": { "howWeWork": "How we work", "back": "Back to dashboard" },
   "labels": {

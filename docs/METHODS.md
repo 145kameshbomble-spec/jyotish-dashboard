@@ -43,7 +43,10 @@ This document describes Phase 1 formulas and identifies review status. Where a c
 
 ## Timezone and Place
 - Historical offsets use IANA `zoneinfo`, including pre-1955 India, war time and DST rules.
-- Place search uses GeoNames `cities15000.txt` downloaded once into `backend/data`.
+- Place search uses a compact SQLite database (`backend/data/places.sqlite3`, ~2.6 MB)
+  built from GeoNames `cities15000.txt` by `backend/scripts/build_places_db.py`. Only
+  name, country, admin1, lat, lon, timezone, and population are kept; the raw ~8.6 MB
+  GeoNames dump (with its alternate-name columns) is not committed - see `docs/DEPLOY.md`.
 
 ## Birth-Time Sensitivity
 - The engine recalculates Lagna, D9/D10 Lagna and Moon nakshatra at configurable minutes before/after birth.
