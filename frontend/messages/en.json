@@ -1,5 +1,13 @@
 {
   "app": { "title": "Jyotish Dashboard", "subtitle": "Accurate Vedic astrology, clearly explained" },
   "form": { "name": "Name", "date": "Date of birth", "time": "Time of birth", "uncertain": "Time uncertain by ± minutes", "place": "Place", "timezone": "Timezone", "ayanamsa": "Ayanamsa", "node": "Node type", "style": "Chart style", "calculate": "Calculate chart" },
-  "tabs": { "overview": "Overview", "charts": "Charts", "planets": "Planets", "strength": "Strength", "dasha": "Dasha", "panchang": "Panchang" }
+  "tabs": { "overview": "Overview", "charts": "Charts", "planets": "Planets", "strength": "Strength", "dasha": "Dasha", "panchang": "Panchang", "life_areas": "Life Areas", "yogas": "Yogas & Doshas", "remedies": "Remedies" },
+  "nav": { "howWeWork": "How we work", "back": "Back to dashboard" },
+  "labels": {
+    "yogas": "Yogas", "doshas": "Doshas", "byPlanet": "By planet", "forActiveDoshas": "For active doshas",
+    "related": "Related", "source": "Source", "noRemedies": "No remedies indicated right now.", "noneFound": "None found in this chart.",
+    "ratingStrong": "strong", "ratingModerate": "moderate", "ratingWeak": "weak",
+    "statusPresent": "present", "statusCancelled": "cancelled",
+    "actionStrengthen": "strengthen", "actionPacify": "pacify"
+  }
 }

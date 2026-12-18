@@ -48,3 +48,41 @@ This document describes Phase 1 formulas and identifies review status. Where a c
 ## Birth-Time Sensitivity
 - The engine recalculates Lagna, D9/D10 Lagna and Moon nakshatra at configurable minutes before/after birth.
 - Results are warnings, not automated birth-time changes.
+
+## Phase 2: Rule Engine, Readings, Life Areas, Remedies
+- **Condition DSL** (`backend/rules/dsl.py`): yogas and doshas are declared as JSON condition
+  trees (`backend/rules/data_yogas.json`, `data_doshas.json`), evaluated against a `facts`
+  dict built from the chart (`backend/rules/facts.py`) - not hard-coded per-yoga Python.
+  Graha drishti (full aspects) is computed there: every planet aspects its 7th house,
+  with Mars/Jupiter/Saturn casting additional full aspects (4th/8th, 5th/9th, 3rd/10th).
+- **Doshas** carry an explicit `cancellations` list; if any cancellation condition is true
+  the dosha's status becomes `"cancelled"` and its (separate, honest) cancelled-text is
+  shown instead of the affliction text. See `docs/RULES.md` for every rule and its
+  `source_status` - all of them are currently `needs_review`.
+- **Readings** (planet-in-house x9x12, house-lord-in-house x12x12, lagna-by-sign x12,
+  Moon-nakshatra x27 - `backend/rules/readings.py`) are generated from small lookup
+  tables (house significations, planet keywords, sign/nakshatra traits), not 291
+  individually authored sentences, so no single reading claims more precision than
+  "general classical signification."
+- **Life-area synthesis** (`backend/rules/synthesis.py`) combines each area's house
+  lord(s), karaka(s), relevant varga placement, and any tagged yogas/doshas into one
+  summary. It ranks each contributing planet's Shadbala **relatively**, against the
+  other six classical grahas in the same chart, rather than against the engine's
+  absolute `required_minimum` rupas constants - those constants assume a properly
+  calibrated Shadbala total, and the current Shadbala formula is an acknowledged
+  placeholder (see above) whose absolute scale does not line up with them yet, which
+  would otherwise make every chart read as uniformly "weak" (or, if rescaled,
+  uniformly "strong"). Revisit this once Shadbala itself is validated.
+- **Remedy engine** (`backend/remedies`): per planet, STRENGTHEN only for a functional
+  benefic/yogakaraka that ranks relatively weak; PACIFY only for a functional
+  malefic/maraka/badhaka that is afflicted or currently active in the dasha/antardasha;
+  otherwise no remedy card at all. A gemstone tier is attached only on STRENGTHEN - never
+  to pacify a malefic. Free tiers (behavioural conduct, mantra, daan/fasting) are always
+  included whenever any remedy is warranted. Dosha remedies are generated only for
+  doshas whose status is `"present"` (not `"cancelled"`, not `"absent"`).
+- **Banned-word check** (`backend/rules/banned_words.py`): every yoga/dosha/reading/
+  life-area text is scanned for fear-language words (word-boundary matched, so "since"
+  does not trip "sin") as part of the test suite.
+- **Known gap**: `supporting_factors`/`challenging_factors` strings inside life-area
+  summaries (e.g. "Saturn (debilitation)") are generated in English only; the rest of
+  the Phase 2 UI (ratings, status badges, rule text) is fully bilingual.

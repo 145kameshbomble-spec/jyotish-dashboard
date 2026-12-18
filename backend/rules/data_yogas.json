@@ -1,0 +1,236 @@
+[
+  {
+    "id": "ruchaka_yoga", "category": "yoga",
+    "conditions": {"all": [{"planet_in_house": {"planet": "Mars", "houses": [1,4,7,10]}}, {"planet_dignity": {"planet": "Mars", "dignity": ["own", "exalted", "moolatrikona"]}}]},
+    "result_en": "Ruchaka Yoga: Mars stands strong (own sign, moolatrikona, or exaltation) in a kendra house, one of the five Pancha Mahapurusha yogas. Classically linked to courage, physical energy, and leadership drive.",
+    "result_hi": "रुचक योग: मंगल एक केंद्र भवन में बलवान (स्वराशि/मूलत्रिकोण/उच्च) स्थित है - पंच महापुरुष योगों में से एक। यह साहस, शारीरिक ऊर्जा और नेतृत्व क्षमता से जुड़ा माना जाता है।",
+    "source": {"text": "Brihat Parashara Hora Shastra (Pancha Mahapurusha Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career"], "tags": ["pancha_mahapurusha", "mars"]
+  },
+  {
+    "id": "bhadra_yoga", "category": "yoga",
+    "conditions": {"all": [{"planet_in_house": {"planet": "Mercury", "houses": [1,4,7,10]}}, {"planet_dignity": {"planet": "Mercury", "dignity": ["own", "exalted", "moolatrikona"]}}]},
+    "result_en": "Bhadra Yoga: Mercury stands strong in a kendra house, one of the five Pancha Mahapurusha yogas. Classically linked to sharp intellect, communication, and analytical skill.",
+    "result_hi": "भद्र योग: बुध एक केंद्र भवन में बलवान स्थित है - पंच महापुरुष योगों में से एक। यह तीव्र बुद्धि, संवाद क्षमता और विश्लेषणात्मक कौशल से जुड़ा माना जाता है।",
+    "source": {"text": "Brihat Parashara Hora Shastra (Pancha Mahapurusha Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["education", "career"], "tags": ["pancha_mahapurusha", "mercury"]
+  },
+  {
+    "id": "hamsa_yoga", "category": "yoga",
+    "conditions": {"all": [{"planet_in_house": {"planet": "Jupiter", "houses": [1,4,7,10]}}, {"planet_dignity": {"planet": "Jupiter", "dignity": ["own", "exalted", "moolatrikona"]}}]},
+    "result_en": "Hamsa Yoga: Jupiter stands strong in a kendra house, one of the five Pancha Mahapurusha yogas. Classically linked to wisdom, ethics, and respect from others.",
+    "result_hi": "हंस योग: गुरु एक केंद्र भवन में बलवान स्थित है - पंच महापुरुष योगों में से एक। यह ज्ञान, नैतिकता और समाज में सम्मान से जुड़ा माना जाता है।",
+    "source": {"text": "Brihat Parashara Hora Shastra (Pancha Mahapurusha Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["spirituality", "career"], "tags": ["pancha_mahapurusha", "jupiter"]
+  },
+  {
+    "id": "malavya_yoga", "category": "yoga",
+    "conditions": {"all": [{"planet_in_house": {"planet": "Venus", "houses": [1,4,7,10]}}, {"planet_dignity": {"planet": "Venus", "dignity": ["own", "exalted", "moolatrikona"]}}]},
+    "result_en": "Malavya Yoga: Venus stands strong in a kendra house, one of the five Pancha Mahapurusha yogas. Classically linked to comfort, aesthetic sense, and harmonious relationships.",
+    "result_hi": "मालव्य योग: शुक्र एक केंद्र भवन में बलवान स्थित है - पंच महापुरुष योगों में से एक। यह सुख-सुविधा, सौंदर्यबोध और सामंजस्यपूर्ण संबंधों से जुड़ा माना जाता है।",
+    "source": {"text": "Brihat Parashara Hora Shastra (Pancha Mahapurusha Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["marriage"], "tags": ["pancha_mahapurusha", "venus"]
+  },
+  {
+    "id": "sasha_yoga", "category": "yoga",
+    "conditions": {"all": [{"planet_in_house": {"planet": "Saturn", "houses": [1,4,7,10]}}, {"planet_dignity": {"planet": "Saturn", "dignity": ["own", "exalted", "moolatrikona"]}}]},
+    "result_en": "Sasha Yoga: Saturn stands strong in a kendra house, one of the five Pancha Mahapurusha yogas. Classically linked to discipline, endurance, and the capacity for sustained hard work.",
+    "result_hi": "शश योग: शनि एक केंद्र भवन में बलवान स्थित है - पंच महापुरुष योगों में से एक। यह अनुशासन, सहनशक्ति और निरंतर परिश्रम की क्षमता से जुड़ा माना जाता है।",
+    "source": {"text": "Brihat Parashara Hora Shastra (Pancha Mahapurusha Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career"], "tags": ["pancha_mahapurusha", "saturn"]
+  },
+  {
+    "id": "gajakesari_yoga", "category": "yoga",
+    "conditions": {"planet_in_house": {"planet": "Jupiter", "houses": [1,4,7,10], "from": "Moon"}},
+    "result_en": "Gajakesari Yoga: Jupiter is placed in a kendra from the Moon. A well-known combination associated with a calm, respected, and resourceful mind, strength depending on how well-placed both Jupiter and Moon are otherwise.",
+    "result_hi": "गजकेसरी योग: गुरु, चंद्रमा से केंद्र में स्थित है। यह एक प्रसिद्ध योग है जो शांत, सम्मानित और साधन-संपन्न मानसिकता से जुड़ा माना जाता है; इसकी वास्तविक शक्ति गुरु और चंद्रमा दोनों की अन्य स्थिति पर निर्भर करती है।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career", "education"], "tags": ["moon", "jupiter"]
+  },
+  {
+    "id": "budhaditya_yoga", "category": "yoga",
+    "conditions": {"conjunction": {"planets": ["Sun", "Mercury"]}},
+    "result_en": "Budhaditya Yoga: Sun and Mercury are conjunct. Associated with intelligence and analytical ability; if Mercury is combust in this conjunction (common, since Mercury is never far from the Sun), that tempers the benefit somewhat.",
+    "result_hi": "बुधादित्य योग: सूर्य और बुध एक साथ स्थित हैं। यह बुद्धिमत्ता और विश्लेषणात्मक क्षमता से जुड़ा माना जाता है; यदि इस युति में बुध अस्त है (जो सामान्य है), तो इसका लाभ कुछ कम हो जाता है।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["education", "career"], "tags": ["sun", "mercury"]
+  },
+  {
+    "id": "chandra_mangala_yoga", "category": "yoga",
+    "conditions": {"conjunction": {"planets": ["Moon", "Mars"]}},
+    "result_en": "Chandra-Mangala Yoga: Moon and Mars are conjunct. Classically linked to drive, resourcefulness, and an ability to generate wealth through initiative; can also bring emotional restlessness depending on the sign and other influences.",
+    "result_hi": "चंद्र-मंगल योग: चंद्रमा और मंगल एक साथ स्थित हैं। यह पहल-शक्ति, साधन-संपन्नता और धन-सृजन की क्षमता से जुड़ा माना जाता है; राशि और अन्य प्रभावों के अनुसार यह भावनात्मक अस्थिरता भी ला सकता है।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["wealth"], "tags": ["moon", "mars"]
+  },
+  {
+    "id": "adhi_yoga", "category": "yoga",
+    "conditions": {"any": [
+      {"planet_in_house": {"planet": "Mercury", "houses": [6,7,8], "from": "Moon"}},
+      {"planet_in_house": {"planet": "Jupiter", "houses": [6,7,8], "from": "Moon"}},
+      {"planet_in_house": {"planet": "Venus", "houses": [6,7,8], "from": "Moon"}}
+    ]},
+    "result_en": "Adhi Yoga: one or more natural benefics (Mercury, Jupiter, Venus) occupy the 6th, 7th, or 8th house from the Moon. Classically associated with a generally fortunate, supported life, strongest when more than one benefic qualifies.",
+    "result_hi": "अधि योग: चंद्रमा से छठे, सातवें या आठवें भाव में एक या अधिक शुभ ग्रह (बुध, गुरु, शुक्र) स्थित हैं। यह सामान्यतः सौभाग्यशाली और सहायता-प्राप्त जीवन से जुड़ा माना जाता है, विशेषकर जब एक से अधिक शुभ ग्रह इसे पूर्ण करते हों।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["career", "wealth"], "tags": ["moon", "benefics"]
+  },
+  {
+    "id": "sunapha_yoga", "category": "yoga",
+    "conditions": {"all": [
+      {"not": {"house_from_empty": {"house": 2, "from": "Moon", "exclude": ["Moon", "Sun"]}}}
+    ]},
+    "result_en": "Sunapha Yoga: a planet other than the Sun occupies the 2nd house from the Moon. Classically linked to self-earned resources and personal competence, not inherited wealth.",
+    "result_hi": "सुनफा योग: सूर्य के अतिरिक्त कोई ग्रह चंद्रमा से दूसरे भाव में स्थित है। यह स्व-अर्जित साधनों और व्यक्तिगत दक्षता से जुड़ा माना जाता है, न कि विरासत में मिली संपत्ति से।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["wealth"], "tags": ["moon"]
+  },
+  {
+    "id": "anapha_yoga", "category": "yoga",
+    "conditions": {"all": [
+      {"not": {"house_from_empty": {"house": 12, "from": "Moon", "exclude": ["Moon", "Sun"]}}}
+    ]},
+    "result_en": "Anapha Yoga: a planet other than the Sun occupies the 12th house from the Moon. Classically linked to personal contentment and a reflective temperament.",
+    "result_hi": "अनफा योग: सूर्य के अतिरिक्त कोई ग्रह चंद्रमा से बारहवें भाव में स्थित है। यह व्यक्तिगत संतोष और चिंतनशील स्वभाव से जुड़ा माना जाता है।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["spirituality"], "tags": ["moon"]
+  },
+  {
+    "id": "durudhara_yoga", "category": "yoga",
+    "conditions": {"all": [
+      {"not": {"house_from_empty": {"house": 2, "from": "Moon", "exclude": ["Moon", "Sun"]}}},
+      {"not": {"house_from_empty": {"house": 12, "from": "Moon", "exclude": ["Moon", "Sun"]}}}
+    ]},
+    "result_en": "Durudhara Yoga: planets other than the Sun occupy both the 2nd and 12th houses from the Moon. Classically linked to a well-resourced and supported life, combining the benefits of Sunapha and Anapha.",
+    "result_hi": "दुरुधरा योग: सूर्य के अतिरिक्त ग्रह चंद्रमा से दूसरे और बारहवें, दोनों भावों में स्थित हैं। यह साधन-संपन्न और सहायता-प्राप्त जीवन से जुड़ा माना जाता है, जो सुनफा और अनफा दोनों के लाभों को जोड़ता है।",
+    "source": {"text": "Classical Parashari tradition", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["wealth"], "tags": ["moon"]
+  },
+  {
+    "id": "neecha_bhanga_raja_yoga_mars", "category": "yoga",
+    "conditions": {"all": [
+      {"planet_dignity": {"planet": "Mars", "dignity": ["debilitated"]}},
+      {"any": [
+        {"lord_in_house": {"house": 10, "in_houses": [1,4,7,10]}},
+        {"aspect_on_planet": {"planet": "Jupiter", "target": "Mars"}}
+      ]}
+    ]},
+    "result_en": "Possible Neecha Bhanga (debilitation cancellation) for Mars: Mars is debilitated, but a classical cancellation condition is also present (the dispositor of the debilitation sign is strong, or Jupiter aspects Mars), which traditionally lifts much of the debility's difficulty and can even produce a Raja Yoga-like result. This needs a careful manual check against the full classical cancellation list.",
+    "result_hi": "मंगल के लिए संभावित नीचभंग: मंगल नीच राशि में है, परंतु एक शास्त्रीय नीचभंग स्थिति भी उपस्थित है (नीच राशि के स्वामी की बल स्थिति, या मंगल पर गुरु की दृष्टि), जो परंपरागत रूप से नीचत्व की कठिनाई को काफी हद तक कम कर देती है और कभी-कभी राजयोग जैसा परिणाम भी दे सकती है। इसे पूर्ण शास्त्रीय नीचभंग सूची के विरुद्ध सावधानीपूर्वक जांचने की आवश्यकता है।",
+    "source": {"text": "Classical Parashari tradition (Neecha Bhanga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["career"], "tags": ["mars", "neecha_bhanga"]
+  },
+  {
+    "id": "raja_yoga_9_10", "category": "yoga",
+    "conditions": {"lords_conjunct": {"houses": [9, 10]}},
+    "result_en": "Raja Yoga: the lords of the 9th (fortune) and 10th (career) houses are conjunct. One of the most frequently cited Raja Yoga combinations, linking career success to supportive circumstance.",
+    "result_hi": "राजयोग: नवम (भाग्य) और दशम (कर्म) भावों के स्वामी एक साथ स्थित हैं। यह सबसे अधिक उल्लेखित राजयोग संयोजनों में से एक है, जो कर्म-क्षेत्र की सफलता को अनुकूल परिस्थितियों से जोड़ता है।",
+    "source": {"text": "Classical Parashari tradition (kendra-trikona Raja Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career"], "tags": ["raja_yoga"]
+  },
+  {
+    "id": "raja_yoga_1_9", "category": "yoga",
+    "conditions": {"lords_conjunct": {"houses": [1, 9]}},
+    "result_en": "Raja Yoga: the lords of the 1st (self) and 9th (fortune) houses are conjunct. Linked to good fortune supporting one's own efforts and personality.",
+    "result_hi": "राजयोग: लग्न (स्वयं) और नवम (भाग्य) भावों के स्वामी एक साथ स्थित हैं। यह व्यक्तिगत प्रयासों और व्यक्तित्व को सहायक सौभाग्य से जोड़ता है।",
+    "source": {"text": "Classical Parashari tradition (kendra-trikona Raja Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career"], "tags": ["raja_yoga"]
+  },
+  {
+    "id": "raja_yoga_1_5", "category": "yoga",
+    "conditions": {"lords_conjunct": {"houses": [1, 5]}},
+    "result_en": "Raja Yoga: the lords of the 1st (self) and 5th (intelligence, merit) houses are conjunct. Linked to intelligence and past merit expressing well through one's own efforts.",
+    "result_hi": "राजयोग: लग्न (स्वयं) और पंचम (बुद्धि, पूर्व-पुण्य) भावों के स्वामी एक साथ स्थित हैं। यह बुद्धि और पूर्व-पुण्य के व्यक्तिगत प्रयासों के माध्यम से अच्छी तरह व्यक्त होने से जुड़ा है।",
+    "source": {"text": "Classical Parashari tradition (kendra-trikona Raja Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career", "education"], "tags": ["raja_yoga"]
+  },
+  {
+    "id": "raja_yoga_5_9", "category": "yoga",
+    "conditions": {"lords_conjunct": {"houses": [5, 9]}},
+    "result_en": "Raja Yoga: the lords of the 5th and 9th houses (the two trikonas of merit and fortune) are conjunct. One of the purest classical Raja Yoga combinations.",
+    "result_hi": "राजयोग: पंचम और नवम भावों (पुण्य और भाग्य के दोनों त्रिकोण) के स्वामी एक साथ स्थित हैं। यह सबसे शुद्ध शास्त्रीय राजयोग संयोजनों में से एक है।",
+    "source": {"text": "Classical Parashari tradition (kendra-trikona Raja Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career", "spirituality"], "tags": ["raja_yoga"]
+  },
+  {
+    "id": "dhana_yoga_2_11", "category": "yoga",
+    "conditions": {"lords_conjunct": {"houses": [2, 11]}},
+    "result_en": "Dhana Yoga: the lords of the 2nd (accumulated wealth) and 11th (gains) houses are conjunct. A classical wealth combination, strength depending on how well-placed and unafflicted both lords are.",
+    "result_hi": "धन योग: द्वितीय (संचित धन) और एकादश (लाभ) भावों के स्वामी एक साथ स्थित हैं। यह एक शास्त्रीय धन-संयोजन है, जिसकी शक्ति दोनों स्वामियों की स्थिति और उनकी पीड़ा-मुक्ति पर निर्भर करती है।",
+    "source": {"text": "Classical Parashari tradition (Dhana Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["wealth"], "tags": ["dhana_yoga"]
+  },
+  {
+    "id": "parivartana_1_10", "category": "yoga",
+    "conditions": {"all": [
+      {"lord_in_house": {"house": 1, "in_houses": [10]}},
+      {"lord_in_house": {"house": 10, "in_houses": [1]}}
+    ]},
+    "result_en": "Raja Yoga by Parivartana: the lords of the 1st and 10th houses are mutually exchanged (each sits in the other's house). Classically a strong combination linking personal identity and career achievement.",
+    "result_hi": "परिवर्तन राजयोग: लग्न और दशम भावों के स्वामी परस्पर विनिमय में हैं (प्रत्येक दूसरे के भाव में स्थित है)। यह व्यक्तिगत पहचान और कर्म-क्षेत्र की उपलब्धि को जोड़ने वाला एक सशक्त संयोजन है।",
+    "source": {"text": "Classical Parashari tradition (Parivartana Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["career"], "tags": ["parivartana"]
+  },
+  {
+    "id": "parivartana_2_11", "category": "yoga",
+    "conditions": {"all": [
+      {"lord_in_house": {"house": 2, "in_houses": [11]}},
+      {"lord_in_house": {"house": 11, "in_houses": [2]}}
+    ]},
+    "result_en": "Dhana Yoga by Parivartana: the lords of the 2nd and 11th houses are mutually exchanged. Classically linked to wealth accumulating through gains, and gains converting into lasting resources.",
+    "result_hi": "परिवर्तन धन योग: द्वितीय और एकादश भावों के स्वामी परस्पर विनिमय में हैं। यह लाभ के माध्यम से धन-संचय और लाभ के स्थायी साधनों में बदलने से जुड़ा माना जाता है।",
+    "source": {"text": "Classical Parashari tradition (Parivartana Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "medium",
+    "life_areas": ["wealth"], "tags": ["parivartana"]
+  },
+  {
+    "id": "daridra_yoga_11th_lord", "category": "yoga",
+    "conditions": {"lord_in_house": {"house": 11, "in_houses": [6, 8, 12]}},
+    "result_en": "A classically noted difficult placement: the lord of the 11th house (gains) is placed in a dusthana (6th, 8th, or 12th). Traditionally read as gains requiring more effort or coming with complications, not an absence of gains altogether; overall wealth strength should be judged from the full picture, not this alone.",
+    "result_hi": "एक पारंपरिक रूप से उल्लेखित चुनौतीपूर्ण स्थिति: एकादश भाव (लाभ) का स्वामी दुस्थान (छठे, आठवें या बारहवें भाव) में स्थित है। परंपरागत रूप से इसे लाभ हेतु अधिक प्रयास या जटिलताओं के रूप में देखा जाता है, लाभ के पूर्ण अभाव के रूप में नहीं; समग्र धन-शक्ति का आकलन केवल इस एक संकेत से नहीं, पूरी कुंडली से किया जाना चाहिए।",
+    "source": {"text": "Classical Parashari tradition (Daridra Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["wealth"], "tags": ["daridra_yoga"]
+  },
+  {
+    "id": "daridra_yoga_2nd_lord", "category": "yoga",
+    "conditions": {"lord_in_house": {"house": 2, "in_houses": [6, 8, 12]}},
+    "result_en": "A classically noted difficult placement: the lord of the 2nd house (accumulated resources) is placed in a dusthana (6th, 8th, or 12th). Traditionally read as resources being harder to retain or accumulate smoothly; overall wealth strength should be judged from the full picture, not this alone.",
+    "result_hi": "एक पारंपरिक रूप से उल्लेखित चुनौतीपूर्ण स्थिति: द्वितीय भाव (संचित साधन) का स्वामी दुस्थान (छठे, आठवें या बारहवें भाव) में स्थित है। परंपरागत रूप से इसे साधनों को बनाए रखने या सहजता से संचित करने में कठिनाई के रूप में देखा जाता है; समग्र धन-शक्ति का आकलन केवल इस एक संकेत से नहीं, पूरी कुंडली से किया जाना चाहिए।",
+    "source": {"text": "Classical Parashari tradition (Daridra Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["wealth"], "tags": ["daridra_yoga"]
+  },
+  {
+    "id": "viparita_raja_yoga", "category": "yoga",
+    "conditions": {"any": [
+      {"lord_in_house": {"house": 6, "in_houses": [8, 12]}},
+      {"lord_in_house": {"house": 8, "in_houses": [6, 12]}},
+      {"lord_in_house": {"house": 12, "in_houses": [6, 8]}}
+    ]},
+    "result_en": "Viparita Raja Yoga: the lord of one dusthana (6th, 8th, or 12th) sits in another dusthana. Classically read as a reversal combination, where difficulties tend to resolve or turn favourable, often unexpectedly; it should not be confused with ordinary Raja Yogas.",
+    "result_hi": "विपरीत राजयोग: एक दुस्थान (छठे, आठवें या बारहवें भाव) का स्वामी किसी अन्य दुस्थान में स्थित है। परंपरागत रूप से इसे एक विपरीत-परिणाम संयोजन के रूप में देखा जाता है, जहाँ कठिनाइयाँ अक्सर अप्रत्याशित रूप से सुलझ जाती हैं या अनुकूल मोड़ ले लेती हैं; इसे सामान्य राजयोगों से भिन्न समझना चाहिए।",
+    "source": {"text": "Classical Parashari tradition (Viparita Raja Yoga)", "chapter": null, "verse": null},
+    "source_status": "needs_review", "confidence": "low",
+    "life_areas": ["career"], "tags": ["viparita_raja_yoga"]
+  }
+]

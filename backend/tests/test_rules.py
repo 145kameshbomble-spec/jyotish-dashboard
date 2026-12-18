@@ -1,0 +1,89 @@
+from datetime import datetime
+
+from backend.engine.chart import build_chart
+from backend.rules.banned_words import find_banned_words
+from backend.rules.dsl import evaluate
+from backend.rules.engine import DOSHA_RULES, YOGA_RULES, evaluate_doshas, evaluate_yogas
+from backend.rules.readings import all_readings
+from backend.rules.synthesis import AREA_CONFIG, all_life_areas
+
+REFERENCE_CHART = build_chart(
+    name="Rule Test", birth_local=datetime(1990, 8, 21, 5, 58),
+    latitude=12.9716, longitude=77.5946, timezone_name="Asia/Kolkata", uncertainty_minutes=15,
+)
+
+
+def test_dsl_composite_logic():
+    from backend.rules.facts import build_facts
+    facts = build_facts(REFERENCE_CHART)
+    lagna_sign = REFERENCE_CHART["lagna"]["sign"]
+
+    assert evaluate({"lagna_sign": {"signs": [lagna_sign]}}, facts)
+    assert evaluate({"all": [{"lagna_sign": {"signs": [lagna_sign]}}]}, facts)
+    assert not evaluate({"not": {"lagna_sign": {"signs": [lagna_sign]}}}, facts)
+    assert evaluate({"any": [{"lagna_sign": {"signs": ["NotASign"]}}, {"lagna_sign": {"signs": [lagna_sign]}}]}, facts)
+
+
+def test_every_yoga_and_dosha_rule_evaluates_without_error():
+    yogas = evaluate_yogas(REFERENCE_CHART)
+    doshas = evaluate_doshas(REFERENCE_CHART)
+    assert len(yogas) == len(YOGA_RULES)
+    assert len(doshas) == len(DOSHA_RULES)
+    for result in yogas + doshas:
+        assert result["status"] in ("present", "absent", "cancelled")
+
+
+def test_dosha_cancellation_clears_result_text_and_uses_cancelled_text():
+    doshas = {d["id"]: d for d in evaluate_doshas(REFERENCE_CHART)}
+    for dosha in doshas.values():
+        if dosha["status"] == "cancelled":
+            assert dosha["result_en"] is not None
+        if dosha["status"] == "absent":
+            assert dosha["result_en"] is None
+
+
+def test_readings_cover_all_nine_grahas_and_twelve_houses():
+    readings = all_readings(REFERENCE_CHART)
+    assert len(readings["planet_in_house"]) == 9
+    assert len(readings["lord_in_house"]) == 12
+    assert readings["lagna_sign"]["id"].startswith("lagna_sign.")
+    assert readings["moon_nakshatra"]["id"].startswith("moon_nakshatra.")
+
+
+def test_life_areas_cover_all_eight_configured_areas():
+    areas = all_life_areas(REFERENCE_CHART)
+    assert set(areas.keys()) == set(AREA_CONFIG.keys())
+    for data in areas.values():
+        assert data["strength_rating"] in ("weak", "moderate", "strong")
+
+
+def test_no_banned_fear_words_in_any_rule_or_reading_text():
+    yogas = evaluate_yogas(REFERENCE_CHART)
+    doshas = evaluate_doshas(REFERENCE_CHART)
+    readings = all_readings(REFERENCE_CHART)
+    areas = all_life_areas(REFERENCE_CHART)
+
+    texts = []
+    for rule in YOGA_RULES + DOSHA_RULES:
+        texts.append(rule["result_en"])
+        if rule.get("cancelled_text_en"):
+            texts.append(rule["cancelled_text_en"])
+    for result in yogas + doshas:
+        if result["result_en"]:
+            texts.append(result["result_en"])
+    for reading in readings["planet_in_house"] + readings["lord_in_house"]:
+        texts.append(reading["result_en"])
+    texts.append(readings["lagna_sign"]["result_en"])
+    texts.append(readings["moon_nakshatra"]["result_en"])
+    for area in areas.values():
+        texts.append(area["summary_en"])
+
+    offenders = {text: find_banned_words(text) for text in texts if find_banned_words(text)}
+    assert offenders == {}
+
+
+def test_rule_schema_has_required_fields():
+    for rule in YOGA_RULES + DOSHA_RULES:
+        for field in ("id", "category", "conditions", "result_en", "source", "source_status", "confidence", "life_areas", "tags"):
+            assert field in rule, f"{rule.get('id')} missing {field}"
+        assert rule["source_status"] in ("verified", "needs_review")

@@ -19,6 +19,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
   const [chart, setChart] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showHowWeWork, setShowHowWeWork] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -55,18 +56,21 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
     setLoading(false);
   }
 
-  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang"] as const;
+  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies"] as const;
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1e1b4b_0,_#080d1a_42%)]">
       <header className="border-b border-violet-300/10 px-4 py-5 sm:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <div><h1 className="text-xl font-semibold text-violet-100">✦ {t("app.title")}</h1><p className="text-sm text-slate-400">{t("app.subtitle")}</p></div>
-          <button onClick={() => setLocale(locale === "en" ? "hi" : "en")} className="rounded-full border border-violet-400/30 px-4 py-2 text-sm text-violet-100">{locale === "en" ? "हिंदी" : "English"}</button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowHowWeWork((v) => !v)} className="rounded-full border border-violet-400/30 px-4 py-2 text-sm text-violet-100">{showHowWeWork ? t("nav.back") : t("nav.howWeWork")}</button>
+            <button onClick={() => setLocale(locale === "en" ? "hi" : "en")} className="rounded-full border border-violet-400/30 px-4 py-2 text-sm text-violet-100">{locale === "en" ? "हिंदी" : "English"}</button>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[340px_1fr] sm:px-8">
+      {showHowWeWork ? <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8"><HowWeWork locale={locale} /></div> : <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[340px_1fr] sm:px-8">
         <aside className="h-fit rounded-2xl border border-violet-300/10 bg-slate-950/70 p-5 shadow-2xl">
           <form onSubmit={(e) => { e.preventDefault(); calculate(); }} className="space-y-4">
             <label className="block text-sm text-slate-300">{t("form.name")}<input name="name" defaultValue="Birth Chart" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label>
@@ -92,10 +96,13 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
               {tab === "strength" && <Strength chart={chart} />}
               {tab === "dasha" && <Dasha chart={chart} />}
               {tab === "panchang" && <Panchang chart={chart} />}
+              {tab === "life_areas" && <LifeAreas chart={chart} locale={locale} />}
+              {tab === "yogas" && <YogasDoshas chart={chart} locale={locale} />}
+              {tab === "remedies" && <Remedies chart={chart} locale={locale} />}
             </>
           ) : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
         </section>
-      </div>
+      </div>}
     </main>
   );
 }
@@ -111,6 +118,125 @@ function Strength({ chart }: any) { return <div className="grid gap-5"><Card tit
 function Dasha({ chart }: any) { return <div className="space-y-3">{chart.dasha.mahadashas.map((m:any) => <details key={m.start} open={m === chart.dasha.mahadashas[0]} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4"><summary className="cursor-pointer font-medium text-violet-200">{m.lord} · {m.start.slice(0,10)} – {m.end.slice(0,10)}</summary><div className="mt-3 grid gap-2 sm:grid-cols-3">{m.antardashas.map((a:any) => <div key={a.start} className="rounded-lg bg-slate-900 p-3 text-sm"><b>{a.lord}</b><div className="text-xs text-slate-400">{a.start.slice(0,10)} – {a.end.slice(0,10)}</div></div>)}</div></details>)}</div>; }
 
 function Panchang({ chart }: any) { return <div className="grid gap-4 sm:grid-cols-2"><Card title="Panchang"><dl className="space-y-2 text-sm"><div className="flex justify-between"><dt>Tithi</dt><dd>{chart.panchang.tithi.name}</dd></div><div className="flex justify-between"><dt>Vara</dt><dd>{chart.panchang.vara}</dd></div><div className="flex justify-between"><dt>Nakshatra</dt><dd>{chart.panchang.nakshatra}</dd></div><div className="flex justify-between"><dt>Yoga</dt><dd>{chart.panchang.yoga}</dd></div><div className="flex justify-between"><dt>Karana</dt><dd>{chart.panchang.karana}</dd></div></dl></Card><Card title="Sun Times"><p>Sunrise: {chart.panchang.sunrise_utc}</p><p className="mt-2">Sunset: {chart.panchang.sunset_utc}</p><p className="mt-4 text-sm text-slate-400">UTC offset: {chart.birth.utc_offset}</p></Card></div>; }
+
+const RATING_COLOR: Record<string, string> = { strong: "bg-emerald-600/70", moderate: "bg-amber-600/70", weak: "bg-slate-700" };
+const RATING_LABEL_KEY: Record<string, string> = { strong: "ratingStrong", moderate: "ratingModerate", weak: "ratingWeak" };
+const STATUS_LABEL_KEY: Record<string, string> = { present: "statusPresent", cancelled: "statusCancelled" };
+const ACTION_LABEL_KEY: Record<string, string> = { strengthen: "actionStrengthen", pacify: "actionPacify" };
+
+function LifeAreas({ chart, locale }: any) {
+  const t = useTranslations();
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {Object.values(chart.life_areas).map((area: any) => (
+        <Card key={area.area} title={locale === "hi" ? area.title_hi : area.title_en}>
+          <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium text-white ${RATING_COLOR[area.strength_rating]}`}>{t(`labels.${RATING_LABEL_KEY[area.strength_rating]}`)}</span>
+          <p className="mt-3 text-sm text-slate-300">{locale === "hi" ? area.summary_hi : area.summary_en}</p>
+          {area.supporting_factors.length > 0 && <p className="mt-3 text-xs text-emerald-300">+ {area.supporting_factors.join("; ")}</p>}
+          {area.challenging_factors.length > 0 && <p className="mt-2 text-xs text-amber-300">~ {area.challenging_factors.join("; ")}</p>}
+          {area.rule_ids.length > 0 && <p className="mt-2 text-xs text-slate-500">{t("labels.related")}: {area.rule_ids.join(", ")}</p>}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function RuleList({ rules, locale }: any) {
+  const t = useTranslations();
+  const relevant = rules.filter((r: any) => r.status !== "absent");
+  if (relevant.length === 0) return <p className="text-sm text-slate-400">{t("labels.noneFound")}</p>;
+  return (
+    <div className="space-y-3">
+      {relevant.map((r: any) => (
+        <div key={r.id} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-violet-200">{r.id.replace(/_/g, " ")}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${r.status === "cancelled" ? "bg-slate-700 text-slate-300" : "bg-violet-600/60 text-white"}`}>{t(`labels.${STATUS_LABEL_KEY[r.status]}`)}</span>
+            <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-slate-400">{r.source_status}</span>
+          </div>
+          <p className="mt-2 text-sm text-slate-300">{locale === "hi" ? r.result_hi : r.result_en}</p>
+          <p className="mt-2 text-xs text-slate-500">{t("labels.source")}: {r.source.text}{r.source.chapter ? `, ch. ${r.source.chapter}` : ""}{r.source.verse ? `, v. ${r.source.verse}` : ""}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function YogasDoshas({ chart, locale }: any) {
+  const t = useTranslations();
+  return (
+    <div className="grid gap-6">
+      <Card title={t("labels.yogas")}><RuleList rules={chart.yogas} locale={locale} /></Card>
+      <Card title={t("labels.doshas")}><RuleList rules={chart.doshas} locale={locale} /></Card>
+    </div>
+  );
+}
+
+function RemedyTiers({ tiers, locale }: any) {
+  return (
+    <ul className="mt-2 space-y-1 text-sm text-slate-300">
+      {tiers.map((t: any) => <li key={t.tier}>· {locale === "hi" ? t.remedy_hi : t.remedy_en}</li>)}
+    </ul>
+  );
+}
+
+function Remedies({ chart, locale }: any) {
+  const t = useTranslations();
+  return (
+    <div className="grid gap-6">
+      <Card title={t("labels.byPlanet")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {chart.remedies.planets.map((r: any) => (
+            <div key={r.planet} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
+              <div className="flex items-center gap-2"><span className="font-medium text-violet-200">{r.planet}</span><span className="rounded-full bg-violet-600/60 px-2 py-0.5 text-[10px] uppercase text-white">{t(`labels.${ACTION_LABEL_KEY[r.action]}`)}</span></div>
+              <p className="mt-2 text-xs text-slate-400">{r.reason}</p>
+              <p className="mt-1 text-xs text-slate-500">{r.duration}</p>
+              <RemedyTiers tiers={r.tiers} locale={locale} />
+            </div>
+          ))}
+          {chart.remedies.planets.length === 0 && <p className="text-sm text-slate-400">{t("labels.noRemedies")}</p>}
+        </div>
+      </Card>
+      {chart.remedies.doshas.length > 0 && (
+        <Card title={t("labels.forActiveDoshas")}>
+          <div className="space-y-3">
+            {chart.remedies.doshas.map((r: any) => (
+              <div key={r.dosha_id} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
+                <p className="font-medium text-violet-200">{r.dosha_id.replace(/_/g, " ")}</p>
+                <p className="mt-2 text-sm text-slate-300">{locale === "hi" ? r.remedy_hi : r.remedy_en}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function HowWeWork({ locale }: any) {
+  const en = [
+    ["Accuracy, honestly labelled", "Calculations use the full Swiss Ephemeris. Yogas, doshas, and readings are evaluated from classical, well-known definitions, but every one is marked \"needs_review\" until it has been checked against a printed source text - see docs/RULES.md. We never invent a chapter or verse number."],
+    ["No fear language", "Difficult placements are described calmly, in terms of what to focus on, never as a punishment or a fixed fate."],
+    ["Free remedies come first", "Every remedy card leads with free behavioural and mantra suggestions, then a low-cost daan option. A gemstone is suggested only to strengthen a planet that is a functional benefic for your chart, never to pacify a functional malefic."],
+    ["Doshas, with their cancellations", "Mangal, Kaal Sarp, Pitra, Guru Chandal, Grahan, and Kemadruma doshas are always checked against their classical cancellation conditions before being shown as present."],
+    ["Non-commercial", "No shop, no upsells, no paid consultations, no ads."],
+  ];
+  const hi = [
+    ["सटीकता, ईमानदारी से चिह्नित", "गणनाएं पूर्ण स्विस एफिमेरिस का उपयोग करती हैं। योग, दोष और फलादेश प्रसिद्ध शास्त्रीय परिभाषाओं से निकाले जाते हैं, परंतु प्रत्येक को \"needs_review\" चिह्नित किया गया है जब तक कि इसे किसी मुद्रित स्रोत ग्रंथ से मिलाकर जांचा न जाए - docs/RULES.md देखें। हम कभी भी अध्याय या श्लोक संख्या गढ़ते नहीं हैं।"],
+    ["भय-भाषा नहीं", "कठिन स्थितियों का वर्णन शांत भाव से, ध्यान केंद्रित करने योग्य बिंदुओं के रूप में किया जाता है, न कि दंड या निश्चित भाग्य के रूप में।"],
+    ["निःशुल्क उपाय पहले", "प्रत्येक उपाय कार्ड निःशुल्क आचरण और मंत्र सुझावों से शुरू होता है, फिर एक कम लागत वाला दान विकल्प। रत्न केवल उस ग्रह को बलवान बनाने हेतु सुझाया जाता है जो आपकी कुंडली के लिए कार्यात्मक शुभ ग्रह है, कभी भी कार्यात्मक अशुभ ग्रह को शांत करने हेतु नहीं।"],
+    ["दोष, उनके निवारण सहित", "मांगलिक, कालसर्प, पितृ, गुरु-चांडाल, ग्रहण और केमद्रुम दोषों को उपस्थित दिखाने से पहले हमेशा उनकी शास्त्रीय निवारण स्थितियों के विरुद्ध जांचा जाता है।"],
+    ["गैर-व्यावसायिक", "कोई दुकान नहीं, कोई अपसेल नहीं, कोई सशुल्क परामर्श नहीं, कोई विज्ञापन नहीं।"],
+  ];
+  const items = locale === "hi" ? hi : en;
+  return (
+    <div className="space-y-4">
+      {items.map(([title, body]) => (
+        <Card key={title} title={title}><p className="text-sm text-slate-300">{body}</p></Card>
+      ))}
+    </div>
+  );
+}
 
 export default function Page() {
   const [locale, setLocale] = useState<"en" | "hi">("en");

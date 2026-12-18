@@ -8,6 +8,10 @@ from pydantic import BaseModel, Field
 
 from backend.engine.chart import build_chart
 from backend.engine.places import search_places, timezone_for
+from backend.remedies.engine import dosha_remedies, planet_remedies
+from backend.rules.engine import evaluate_doshas, evaluate_yogas
+from backend.rules.readings import all_readings
+from backend.rules.synthesis import all_life_areas
 
 app = FastAPI(title="Jyotish Dashboard API", version="1.0", docs_url="/docs", openapi_url="/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
@@ -48,7 +52,7 @@ def chart(request: ChartRequest) -> dict:
 
     timezone_name = request.timezone or timezone_for(request.latitude, request.longitude)
     try:
-        return build_chart(
+        result = build_chart(
             name=request.name,
             birth_local=local,
             latitude=request.latitude,
@@ -61,5 +65,14 @@ def chart(request: ChartRequest) -> dict:
             language=request.language,
             year_days=request.year_days,
         )
+        result["yogas"] = evaluate_yogas(result)
+        result["doshas"] = evaluate_doshas(result)
+        result["readings"] = all_readings(result)
+        result["life_areas"] = all_life_areas(result)
+        result["remedies"] = {
+            "planets": planet_remedies(result),
+            "doshas": dosha_remedies(result),
+        }
+        return result
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

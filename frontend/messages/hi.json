@@ -1,5 +1,13 @@
 {
   "app": { "title": "ज्योतिष डैशबोर्ड", "subtitle": "सटीक वैदिक ज्योतिष, स्पष्ट व्याख्या के साथ" },
   "form": { "name": "नाम", "date": "जन्म तिथि", "time": "जन्म समय", "uncertain": "समय का अनिश्चितता ± मिनट", "place": "स्थान", "timezone": "समय क्षेत्र", "ayanamsa": "अयनांश", "node": "राहु प्रकार", "style": "कुंडली शैली", "calculate": "कुंडली बनाएं" },
-  "tabs": { "overview": "सारांश", "charts": "चार्ट", "planets": "ग्रह", "strength": "बल", "dasha": "दशा", "panchang": "पंचांग" }
+  "tabs": { "overview": "सारांश", "charts": "चार्ट", "planets": "ग्रह", "strength": "बल", "dasha": "दशा", "panchang": "पंचांग", "life_areas": "जीवन-क्षेत्र", "yogas": "योग व दोष", "remedies": "उपाय" },
+  "nav": { "howWeWork": "हम कैसे काम करते हैं", "back": "डैशबोर्ड पर वापस जाएं" },
+  "labels": {
+    "yogas": "योग", "doshas": "दोष", "byPlanet": "ग्रह अनुसार", "forActiveDoshas": "सक्रिय दोषों के लिए",
+    "related": "संबंधित", "source": "स्रोत", "noRemedies": "अभी कोई उपाय आवश्यक नहीं है।", "noneFound": "इस कुंडली में कोई नहीं मिला।",
+    "ratingStrong": "मजबूत", "ratingModerate": "मध्यम", "ratingWeak": "सीमित",
+    "statusPresent": "उपस्थित", "statusCancelled": "निरस्त",
+    "actionStrengthen": "सशक्त करें", "actionPacify": "शांत करें"
+  }
 }

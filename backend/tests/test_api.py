@@ -33,3 +33,11 @@ def test_chart_endpoint():
     assert "D9" in data["divisional_charts"]
     assert "D60" in data["divisional_charts"]
     assert data["panchang"]["sunrise_utc"]
+
+    assert len(data["yogas"]) > 0
+    assert len(data["doshas"]) > 0
+    assert set(data["readings"].keys()) == {"planet_in_house", "lord_in_house", "lagna_sign", "moon_nakshatra"}
+    assert set(data["life_areas"].keys()) == {
+        "career", "wealth", "marriage", "health", "children", "education", "family", "spirituality",
+    }
+    assert "planets" in data["remedies"] and "doshas" in data["remedies"]
