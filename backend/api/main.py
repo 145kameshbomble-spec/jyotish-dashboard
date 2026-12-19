@@ -14,6 +14,10 @@ from backend.engine.places import search_places, timezone_for
 from backend.forecast.daily import daily_report
 from backend.forecast.monthly_score import forecast_life_areas
 from backend.forecast.sade_sati import compute as sade_sati_compute
+from backend.matching.milan import milan
+from backend.numerology.chaldean import report as numerology_report
+from backend.rectification.engine import rectify
+from backend.rectification.events import EVENT_TYPES
 from backend.remedies.engine import dosha_remedies, planet_remedies
 from backend.rules.engine import evaluate_doshas, evaluate_yogas
 from backend.rules.readings import all_readings
@@ -163,4 +167,81 @@ def forecast_sade_sati(request: SadeSatiRequest) -> dict:
             horizon_years=request.horizon_years, ayanamsa=request.ayanamsa, node_type=request.node_type,
         )
     except Exception as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class LifeEvent(BaseModel):
+    type: str
+    date: str  # YYYY-MM-DD
+
+
+class RectifyRequest(ChartRequest):
+    window_start: str  # HH:MM
+    window_end: str    # HH:MM
+    life_events: list[LifeEvent] = Field(min_length=1)
+    step_minutes: int = Field(default=1, ge=1, le=30)
+
+
+class MatchRequest(BaseModel):
+    bride: ChartRequest
+    groom: ChartRequest
+
+
+class NumerologyRequest(BaseModel):
+    name: str = Field(min_length=1)
+    date_of_birth: str  # YYYY-MM-DD
+
+
+@app.get("/api/rectify/event-types")
+def rectify_event_types() -> dict:
+    return {
+        "event_types": [
+            {"type": key, "label_en": config["label_en"], "label_hi": config["label_hi"],
+             "houses": config["houses"], "karakas": config["karakas"]}
+            for key, config in EVENT_TYPES.items()
+        ]
+    }
+
+
+@app.post("/api/rectify")
+def rectify_birth_time(request: RectifyRequest) -> dict:
+    try:
+        birth_date = date.fromisoformat(request.date_of_birth)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid date of birth") from exc
+
+    timezone_name = request.timezone or timezone_for(request.latitude, request.longitude)
+    try:
+        return rectify(
+            birth_date=birth_date,
+            window_start=request.window_start,
+            window_end=request.window_end,
+            latitude=request.latitude,
+            longitude=request.longitude,
+            timezone_name=timezone_name,
+            life_events=[event.model_dump() for event in request.life_events],
+            step_minutes=request.step_minutes,
+            year_days=request.year_days,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/match")
+def match_charts(request: MatchRequest) -> dict:
+    bride = _build_full_chart(request.bride)
+    groom = _build_full_chart(request.groom)
+    try:
+        return milan(bride, groom)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/numerology")
+def numerology(request: NumerologyRequest) -> dict:
+    try:
+        return numerology_report(request.name, date.fromisoformat(request.date_of_birth))
+    except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -222,3 +222,66 @@ all nine grahas every day for a century and took ~16s per request on the server;
 single-graha, 5-day-step, bisect-refined version takes ~0.5s. `/api/forecast/monthly`
 (12 months) now responds in ~1.3s rather than ~16.6s, which matters on Render's free
 plan in particular.
+
+## Phase 4: Rectification, Matching, Report, Hindi, Numerology
+
+### Birth-time rectification (`backend/rectification`)
+- For each candidate minute across the stated window the engine recomputes only what
+  actually moves inside an hour: the lagna (and therefore every house and house lord),
+  the D9/D10 lagnas, and the Vimshottari balance (the Moon travels ~0.5 deg/hour and the
+  balance is proportional to its position within the birth nakshatra, so an hour can
+  shift a mahadasha by months). Slow-graha positions are sampled once per event date,
+  not per candidate.
+- A candidate scores when the dasha lord running at an event's date rules, or is a karaka
+  for, that event's houses **as counted from that candidate's lagna**, and when the
+  Jupiter/Saturn transits of that date touch those houses. Event-to-house significations
+  are in `docs/RULES.md`.
+- Candidates are grouped by what actually distinguishes them (lagna, D9, D10, Moon
+  nakshatra, birth mahadasha) and reported as time *ranges*, because adjacent minutes
+  usually produce the identical chart - ranking raw minutes returned three copies of the
+  same answer.
+- `confidence` is deliberately conservative: when the whole window ties, it says the
+  events do not distinguish a birth time at all rather than presenting the first minute
+  as a finding. Nothing overwrites the user's recorded time; the response carries no
+  "corrected time" field, only ranked candidates and the readings that differ between
+  them.
+
+### Kundli Milan (`backend/matching`)
+- Ashtakoota with the classical Nadi and Bhakoot exceptions, evaluated only when the
+  koota actually scored zero. Two kootas (Vashya, Yoni) use a declared simplification -
+  see `docs/RULES.md` for exactly what and why.
+- Manglik is compared for both charts **after** each chart's cancellations have run, so a
+  cancelled Manglik is not presented as active.
+- Beyond the guna count: the 7th house and its lord, the marriage karakas (Venus,
+  Jupiter) with their afflictions, both D9 lagnas, and the running dashas.
+- Wording is bound by the principles: the module describes what supports the pairing and
+  what to give attention to, and never advises for or against a marriage. A test asserts
+  the output contains no fear words and no "do not marry"-style phrasing.
+
+### PDF report
+The report is produced through the **browser's own print pipeline** (a print-styled
+view plus `window.print()`), not a server-side renderer. Two reasons, both load-bearing:
+Devanagari needs complex text shaping (conjuncts and matras) that the pure-Python PDF
+libraries do not perform - they would emit broken Hindi - and a headless browser on the
+server would not fit the 512 MB free tier the deployment targets. The browser shapes
+Devanagari correctly and costs the server nothing.
+
+### Hindi
+Every narrative string the API emits is now a `<field>_en` / `<field>_hi` pair, including
+the life-area factors, forecast reasons, and remedy reasons that were English-only
+through Phases 2-3. `backend/tests/test_bilingual.py` walks the real payloads of every
+endpoint *and* the rule/remedy source data and fails if any English string has lost its
+Hindi counterpart - it caught six dosha rules that had shipped without Hindi since
+Phase 2, and the mantra meanings.
+
+### Numerology (`backend/numerology`)
+Chaldean name/birth/destiny numbers. Clearly labelled as a separate system that feeds
+nothing else in the app. The letter table and arithmetic are exact; the compound-number
+readings (10-52) are left empty rather than invented, and the API reports how many of the
+43 are filled so the gap stays visible.
+
+### Principle implemented this phase
+"Health / legal / money topics show a note to consult a qualified professional" had never
+been implemented. The health and wealth life areas now carry a bilingual
+`professional_advice` note, shown in the UI and in the report, and a test asserts it is
+present.

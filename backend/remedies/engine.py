@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from backend.rules.engine import evaluate_doshas
 from backend.rules.facts import relative_shadbala_rank
+from backend.rules.readings import PLANET_NAME_HI
 
 from .catalogue import CATALOGUE
 
@@ -50,25 +51,50 @@ def decide_action(chart: dict, planet: str) -> str:
     return "none"
 
 
-def _reason(chart: dict, planet: str, action: str) -> str:
+_AFFLICTION_HI = {"combustion": "अस्त", "planetary_war": "ग्रह युद्ध", "debilitation": "नीचस्थ"}
+_ROLE_HI = {"malefic": "कार्यात्मक अशुभ", "maraka": "मारक", "badhaka": "बाधक",
+            "benefic": "कार्यात्मक शुभ", "yogakaraka": "योगकारक", "neutral": "सम"}
+_DIGNITY_HI = {"exalted": "उच्च", "debilitated": "नीच", "moolatrikona": "मूलत्रिकोण",
+               "own": "स्वराशि", "neutral": "सम"}
+
+
+def _reason(chart: dict, planet: str, action: str) -> dict:
     status = chart["planet_status"].get(planet, {})
     dignity = status.get("dignity", "neutral")
     afflictions = status.get("afflictions", [])
+    planet_hi = PLANET_NAME_HI.get(planet, planet)
+
     if action == "strengthen":
-        return f"{planet} is a functional benefic for this chart but falls short of its required Shadbala strength (dignity: {dignity})."
-    reasons = []
+        return {
+            "en": f"{planet} is a functional benefic for this chart but ranks relatively weak in its Shadbala (dignity: {dignity}).",
+            "hi": f"{planet_hi} इस कुंडली के लिए कार्यात्मक शुभ ग्रह है, परंतु षड्बल में तुलनात्मक रूप से निर्बल है (स्थिति: {_DIGNITY_HI.get(dignity, dignity)})।",
+        }
+
+    reasons_en, reasons_hi = [], []
     if afflictions:
-        reasons.append(f"afflicted by {', '.join(afflictions)}")
+        reasons_en.append(f"afflicted by {', '.join(afflictions)}")
+        reasons_hi.append(f"{', '.join(_AFFLICTION_HI.get(a, a) for a in afflictions)} से पीड़ित")
     if status.get("active_now"):
-        reasons.append("currently active in the dasha/antardasha")
-    return f"{planet} is a functional {status.get('role', 'malefic')} and is {', '.join(reasons) if reasons else 'noted for caution'}."
+        reasons_en.append("currently active in the dasha/antardasha")
+        reasons_hi.append("वर्तमान में दशा/अंतर्दशा में सक्रिय")
+    role = status.get("role", "malefic")
+    return {
+        "en": f"{planet} is a functional {role} and is {', '.join(reasons_en) if reasons_en else 'noted for caution'}.",
+        "hi": f"{planet_hi} {_ROLE_HI.get(role, role)} है और {', '.join(reasons_hi) if reasons_hi else 'ध्यान देने योग्य'} है।",
+    }
 
 
-def _duration(chart: dict, planet: str) -> str:
+def _duration(chart: dict, planet: str) -> dict:
     end = _current_dasha_end(chart, planet)
     if end:
-        return f"Through the current dasha/antardasha period, ending {end[:10]}."
-    return "Ongoing; revisit at your next chart review."
+        return {
+            "en": f"Through the current dasha/antardasha period, ending {end[:10]}.",
+            "hi": f"वर्तमान दशा/अंतर्दशा अवधि तक, जो {end[:10]} को समाप्त होती है।",
+        }
+    return {
+        "en": "Ongoing; revisit at your next chart review.",
+        "hi": "निरंतर; अगली कुंडली समीक्षा पर पुनर्विचार करें।",
+    }
 
 
 def remedy_card(chart: dict, planet: str) -> dict | None:
@@ -83,7 +109,8 @@ def remedy_card(chart: dict, planet: str) -> dict | None:
             "remedy_en": f"{entry['mantra']['transliteration']} ({entry['mantra']['count']}x), on {entry['mantra']['day_en']}.",
             "remedy_hi": f"{entry['mantra']['devanagari']} ({entry['mantra']['count']} बार), {entry['mantra']['day_hi']} को।",
             "devanagari": entry["mantra"]["devanagari"], "transliteration": entry["mantra"]["transliteration"],
-            "meaning_en": entry["mantra"]["meaning_en"], "count": entry["mantra"]["count"],
+            "meaning_en": entry["mantra"]["meaning_en"], "meaning_hi": entry["mantra"]["meaning_hi"],
+            "count": entry["mantra"]["count"],
         },
         {
             "tier": 3, "type": "low_cost", "difficulty": "easy",
@@ -97,10 +124,13 @@ def remedy_card(chart: dict, planet: str) -> dict | None:
             "remedy_en": f"{entry['gemstone_en']} - optional. Consult a qualified astrologer/gemologist and try a trial period before committing.",
             "remedy_hi": f"{entry['gemstone_hi']} - वैकल्पिक। प्रतिबद्ध होने से पहले किसी योग्य ज्योतिषी/रत्न-विशेषज्ञ से परामर्श करें और एक परीक्षण अवधि आज़माएं।",
         })
+    reason = _reason(chart, planet, action)
+    duration = _duration(chart, planet)
     return {
-        "planet": planet, "action": action, "reason": _reason(chart, planet, action),
-        "duration": _duration(chart, planet), "source": REMEDY_SOURCE,
-        "source_status": "needs_review", "tiers": tiers,
+        "planet": planet, "action": action,
+        "reason_en": reason["en"], "reason_hi": reason["hi"],
+        "duration_en": duration["en"], "duration_hi": duration["hi"],
+        "source": REMEDY_SOURCE, "source_status": "needs_review", "tiers": tiers,
     }
 
 

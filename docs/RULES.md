@@ -76,13 +76,48 @@ Every yoga and dosha the engine evaluates (`backend/rules/data_yogas.json`, `dat
 | `grahan_dosha` | - | low | 1 | 0 | Popular Jyotish tradition (Grahan Dosha) | needs_review |
 | `kemadruma_dosha` | - | low | 2 | 0 | Classical Parashari tradition (Kemadruma Yoga); cancellation list simplified | needs_review |
 
+## Ashtakoota (Kundli Milan)
+
+The eight kootas totalling 36 gunas (`backend/matching/ashtakoota.py`). The nakshatra and rashi tables (Varna, Tara, Yoni animals, Gana, Bhakoot, Nadi) are the standard published ones. **Two kootas are computed with a declared simplification**: Vashya and Yoni are classically graded through a full compatibility matrix that is not reproduced from memory here, so each scores full marks for an identical group, zero for a known antagonistic pair, and the neutral middle otherwise. Both carry `simplified: true` in the API and show a badge in the UI.
+
+| koota | max gunas | simplified | source_status |
+|---|---|---|---|
+| varna | 1 | no | needs_review |
+| vashya | 2 | yes | needs_review |
+| tara | 3 | no | needs_review |
+| yoni | 4 | yes | needs_review |
+| graha_maitri | 5 | no | needs_review |
+| gana | 6 | no | needs_review |
+| bhakoot | 7 | no | needs_review |
+| nadi | 8 | no | needs_review |
+
+Classical exceptions implemented: Nadi dosha is waived for the same nakshatra with different padas, or the same nakshatra falling in different rashis; Bhakoot dosha is waived when both Moon-sign lords are the same planet or natural friends. Exceptions are only evaluated when the koota actually scored zero.
+
+## Birth-time rectification event significations
+
+`backend/rectification/events.py` maps each kind of life event to the houses and karakas it is classically timed from. These are standard Parashari significations rather than a cited verse, so the rectification result is `needs_review` too.
+
+| event type | houses | karakas | varga |
+|---|---|---|---|
+| `marriage` | 7, 2, 11 | Venus, Jupiter | D9 |
+| `first_job` | 10, 6, 2 | Sun, Saturn, Mercury | D10 |
+| `career_change` | 10, 6, 11 | Sun, Saturn | D10 |
+| `childbirth` | 5, 9, 2 | Jupiter | D7 |
+| `parent_passing` | 9, 4, 8 | Sun, Moon | D1 |
+| `relocation` | 4, 12, 3 | Moon, Mars | D4 |
+| `major_illness` | 6, 8, 1 | Sun, Mars, Saturn | D1 |
+| `education_milestone` | 4, 5, 9 | Mercury, Jupiter | D4 |
+| `property_purchase` | 4, 2, 11 | Mars, Venus | D4 |
+
+## Numerology
+
+`backend/numerology/chaldean.py` implements the Chaldean letter table and the name / birth / destiny number calculations, which are deterministic and checkable. The **compound-number readings for 10-52 are deliberately left empty** rather than invented - Cheiro's Book of Numbers gives specific readings for each, and those need transcribing from the source. The API reports `compound_meanings_filled: 0` of 43 so the gap is visible rather than silent. Single-digit meanings are stated in deliberately general terms.
+
 ## Rule counts by source_status
 
-- Total rules: 64 (57 yogas, 7 doshas)
+- Total yoga/dosha rules: 64 (57 yogas, 7 doshas)
 - `needs_review`: 64
 
-All rules are currently `needs_review` - each one needs a manual check against a printed classical text (BPHS, Phaladeepika, Saravali, etc.) before `source_status` can be upgraded to `verified`. None has an invented chapter/verse number; `source.chapter` and `source.verse` are left `null` until a real citation is found.
+All rules are currently `needs_review` - each needs a manual check against a printed classical text before `source_status` can become `verified`. None has an invented chapter/verse number; `source.chapter` and `source.verse` stay `null` until a real citation is found.
 
-Readings (planet-in-house x9x12, house-lord-in-house x12x12, lagna-by-sign x12, Moon-nakshatra x27 - `backend/rules/readings.py`) are template-generated from general classical significations rather than individually authored per combination, and are likewise all `needs_review`.
-
-`cancellations` and `strength_modifiers` are evaluated by the same condition DSL as `conditions` (`backend/rules/dsl.py`): a dosha whose `conditions` match is downgraded to `"cancelled"` if any `cancellations` entry also matches; any rule's `strength_modifiers` adjust its `strength_score` (base 1.0) up or down, which the life-area synthesis uses to weight a weakened yoga (e.g. combust Budhaditya) less than a fully strong one. Most rules have no modifiers (`strength_score` stays 1.0) - see the table above for which ones do.
+Readings (planet-in-house x9x12, house-lord-in-house x12x12, lagna-by-sign x12, Moon-nakshatra x27 - `backend/rules/readings.py`) are template-generated from general classical significations rather than individually authored, and are likewise all `needs_review`. Every rule, reading and remedy carries both English and Hindi text; `backend/tests/test_bilingual.py` fails the build if any English string loses its Hindi counterpart.

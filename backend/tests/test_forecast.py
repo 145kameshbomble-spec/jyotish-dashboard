@@ -131,7 +131,8 @@ def test_monthly_forecast_covers_all_areas_and_months():
         for entry in area_months:
             assert -2.0 <= entry["score"] <= 2.0
             assert entry["label"] in ("supportive", "mixed", "challenging", "neutral")
-            assert len(entry["reasons"]) <= 3
+            assert len(entry["reasons_en"]) <= 3
+            assert len(entry["reasons_hi"]) == len(entry["reasons_en"])
 
 
 def test_two_of_three_agreement_rule_softens_the_label():
@@ -169,7 +170,7 @@ def test_no_banned_fear_words_in_forecast_text():
     texts = []
     for area_months in result["areas"].values():
         for entry in area_months:
-            texts.extend(entry["reasons"])
+            texts.extend(entry["reasons_en"])
     offenders = {t: find_banned_words(t) for t in texts if find_banned_words(t)}
     assert offenders == {}
 

@@ -4,3 +4,15 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #080d1a; color: #eef2ff; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
 button, input, select { font: inherit; }
+
+/* The PDF report is produced through the browser's own print pipeline rather than a
+   server-side renderer: Devanagari needs proper text shaping, which the pure-Python
+   PDF libraries do not do, and a headless browser will not fit the 512 MB free tier.
+   See docs/METHODS.md. */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  main { background: none !important; }
+  #printable-report { max-width: 100%; }
+  section { break-inside: avoid; }
+}

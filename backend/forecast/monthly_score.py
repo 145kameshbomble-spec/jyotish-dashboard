@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from backend.rules.facts import build_facts
+from backend.rules.readings import PLANET_NAME_HI
 from backend.rules.synthesis import AREA_CONFIG, all_life_areas
 
 from .ashtakavarga_transit import transit_strength
@@ -19,6 +20,10 @@ from .sade_sati import compute as sade_sati_compute
 from .weights import DHAIYA_PENALTY, LABEL_THRESHOLDS, SADE_SATI_PHASE_PENALTY, WEIGHTS
 
 DUSTHANA_HOUSES = (6, 8, 12)
+
+
+def _planet_hi(planet: str) -> str:
+    return PLANET_NAME_HI.get(planet, planet)
 
 
 def _month_bounds(year: int, month: int) -> tuple[date, date]:
@@ -61,59 +66,95 @@ def _active_dasha_lords(chart: dict, on_date: date) -> tuple[str | None, str | N
     return None, None
 
 
-def _dasha_component(facts: dict, config: dict, maha_lord: str | None, antar_lord: str | None) -> tuple[float, list[tuple[float, str]]]:
-    """Returns (score, [(delta, reason_text), ...])."""
+def _dasha_component(facts: dict, config: dict, maha_lord: str | None, antar_lord: str | None) -> tuple[float, list[tuple[float, dict]]]:
+    """Returns (score, [(delta, {"en", "hi"}), ...])."""
     relevant = set(config["karakas"]) | {facts["house_lord"][h] for h in config["houses"]}
     dusthana_lords = {facts["house_lord"][h] for h in DUSTHANA_HOUSES}
-    contributions: list[tuple[float, str]] = []
-    for role, lord in (("Mahadasha", maha_lord), ("Antardasha", antar_lord)):
+    contributions: list[tuple[float, dict]] = []
+    for role_en, role_hi, lord in (("Mahadasha", "महादशा", maha_lord), ("Antardasha", "अंतर्दशा", antar_lord)):
         if lord is None:
             continue
         if lord in relevant:
-            contributions.append((1.0, f"{role} lord {lord} relates directly to this area"))
+            contributions.append((1.0, {
+                "en": f"{role_en} lord {lord} relates directly to this area",
+                "hi": f"{role_hi} स्वामी {_planet_hi(lord)} का इस क्षेत्र से सीधा संबंध है",
+            }))
         elif lord in dusthana_lords:
-            contributions.append((-0.5, f"{role} lord {lord} is a dusthana lord for this chart"))
+            contributions.append((-0.5, {
+                "en": f"{role_en} lord {lord} is a dusthana lord for this chart",
+                "hi": f"{role_hi} स्वामी {_planet_hi(lord)} इस कुंडली में दुस्थान का स्वामी है",
+            }))
     score = max(-2.0, min(2.0, sum(delta for delta, _ in contributions)))
     return score, contributions
 
 
-def _transit_component(chart: dict, facts: dict, config: dict, positions: dict, double_transit_houses: set[int]) -> tuple[float, list[tuple[float, str]]]:
-    """Returns (score, [(delta, reason_text), ...])."""
+def _transit_component(chart: dict, facts: dict, config: dict, positions: dict, double_transit_houses: set[int]) -> tuple[float, list[tuple[float, dict]]]:
+    """Returns (score, [(delta, {"en", "hi"}), ...])."""
     gochar = gochar_from_moon(positions, chart["planets"][_moon_index(chart)]["longitude"])
     transit_bindus = transit_strength(chart["ashtakavarga"], positions)
     relevant = sorted(set(config["karakas"]) | {facts["house_lord"][h] for h in config["houses"]})
 
-    contributions: list[tuple[float, str]] = []
+    contributions: list[tuple[float, dict]] = []
     for planet in relevant:
         if planet not in gochar:
             continue
         if gochar[planet]["net_favourable"]:
-            contributions.append((0.5, f"{planet} transits a favourable house from the Moon"))
+            contributions.append((0.5, {
+                "en": f"{planet} transits a favourable house from the Moon",
+                "hi": f"{_planet_hi(planet)} चंद्रमा से अनुकूल भाव में गोचर कर रहा है",
+            }))
         elif gochar[planet]["favourable"] and gochar[planet]["vedha_active"]:
-            contributions.append((0.0, f"{planet}'s favourable transit is Vedha-obstructed this month"))
+            contributions.append((0.0, {
+                "en": f"{planet}'s favourable transit is Vedha-obstructed this month",
+                "hi": f"{_planet_hi(planet)} का अनुकूल गोचर इस माह वेध से बाधित है",
+            }))
         bindus = transit_bindus.get(planet, {}).get("bav_bindus")
         if bindus is not None:
             if bindus >= 5:
-                contributions.append((0.3, f"{planet} transits a sign with {bindus} Ashtakavarga bindus"))
+                contributions.append((0.3, {
+                    "en": f"{planet} transits a sign with {bindus} Ashtakavarga bindus",
+                    "hi": f"{_planet_hi(planet)} {bindus} अष्टकवर्ग बिंदु वाली राशि में गोचर कर रहा है",
+                }))
             elif bindus <= 2:
-                contributions.append((-0.3, f"{planet} transits a sign with only {bindus} Ashtakavarga bindus"))
+                contributions.append((-0.3, {
+                    "en": f"{planet} transits a sign with only {bindus} Ashtakavarga bindus",
+                    "hi": f"{_planet_hi(planet)} केवल {bindus} अष्टकवर्ग बिंदु वाली राशि में गोचर कर रहा है",
+                }))
 
     if double_transit_houses & set(config["houses"]):
-        contributions.append((0.6, "Jupiter and Saturn are in double transit on this area's house"))
+        contributions.append((0.6, {
+            "en": "Jupiter and Saturn are in double transit on this area's house",
+            "hi": "गुरु और शनि इस क्षेत्र के भाव पर द्वि-गोचर में हैं",
+        }))
 
     score = max(-2.0, min(2.0, sum(delta for delta, _ in contributions)))
     return score, contributions
 
 
-def _sade_sati_component(sade_sati_result: dict, on_date: date) -> tuple[float, list[tuple[float, str]]]:
+_PHASE_LABEL_HI = {
+    "phase_1_rising": "साढ़े साती का आरंभिक चरण",
+    "phase_2_peak": "साढ़े साती का शिखर चरण",
+    "phase_3_setting": "साढ़े साती का समापन चरण",
+    "fourth_house_dhaiya": "चतुर्थ भाव ढैय्या",
+    "eighth_house_dhaiya": "अष्टम भाव ढैय्या",
+}
+
+
+def _sade_sati_component(sade_sati_result: dict, on_date: date) -> tuple[float, list[tuple[float, dict]]]:
     iso = on_date.isoformat()
     for period in sade_sati_result["sade_sati_periods"]:
         if period["start"] <= iso <= period["end"]:
             penalty = SADE_SATI_PHASE_PENALTY[period["label"]]
-            return penalty, [(penalty, f"Sade Sati {period['label'].replace('_', ' ')} is active")]
+            return penalty, [(penalty, {
+                "en": f"Sade Sati {period['label'].replace('_', ' ')} is active",
+                "hi": f"{_PHASE_LABEL_HI[period['label']]} सक्रिय है",
+            })]
     for period in sade_sati_result["dhaiya_periods"]:
         if period["start"] <= iso <= period["end"]:
-            return DHAIYA_PENALTY, [(DHAIYA_PENALTY, f"{period['label'].replace('_', ' ')} is active")]
+            return DHAIYA_PENALTY, [(DHAIYA_PENALTY, {
+                "en": f"{period['label'].replace('_', ' ')} is active",
+                "hi": f"{_PHASE_LABEL_HI[period['label']]} सक्रिय है",
+            })]
     return 0.0, []
 
 
@@ -180,17 +221,23 @@ def forecast_life_areas(chart: dict, start: date | None = None, months: int = 24
             score = max(-2.0, min(2.0, raw))
             label = _label(score, components)
 
+            rating_hi = {"strong": "मजबूत", "moderate": "मध्यम", "weak": "सीमित"}[natal_areas[area]["strength_rating"]]
             weighted_contributions = (
-                [(WEIGHTS["natal_promise"] * natal_score, f"Natal promise: {natal_areas[area]['strength_rating']} life area ({natal_score:+.2f})")]
+                [(WEIGHTS["natal_promise"] * natal_score, {
+                    "en": f"Natal promise: {natal_areas[area]['strength_rating']} life area ({natal_score:+.2f})",
+                    "hi": f"जन्मकालीन संभावना: {rating_hi} जीवन-क्षेत्र ({natal_score:+.2f})",
+                })]
                 + [(WEIGHTS["dasha"] * delta, text) for delta, text in dasha_contributions]
                 + [(WEIGHTS["transit"] * delta, text) for delta, text in transit_contributions]
                 + [(WEIGHTS["sade_sati"] * delta, text) for delta, text in sadesati_contributions]
             )
-            top_reasons = [text for _, text in sorted(weighted_contributions, key=lambda item: abs(item[0]), reverse=True)[:3]]
+            ranked = sorted(weighted_contributions, key=lambda item: abs(item[0]), reverse=True)[:3]
 
             areas_out[area].append({
                 "month": key, "score": round(score, 2), "label": label,
-                "reasons": top_reasons, "key_dates": month_events,
+                "reasons_en": [text["en"] for _, text in ranked],
+                "reasons_hi": [text["hi"] for _, text in ranked],
+                "key_dates": month_events,
             })
 
     return {"weights": WEIGHTS, "months": month_list, "areas": areas_out}

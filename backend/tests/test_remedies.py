@@ -43,8 +43,8 @@ def test_remedy_cards_include_source_reason_duration_and_per_tier_difficulty():
     for chart in CHARTS:
         for card in planet_remedies(chart):
             assert card["source"]["text"]
-            assert card["reason"]
-            assert card["duration"]
+            assert card["reason_en"] and card["reason_hi"]
+            assert card["duration_en"] and card["duration_hi"]
             for tier in card["tiers"]:
                 assert tier["difficulty"] in ("easy", "moderate")
         for dosha_remedy in dosha_remedies(chart):

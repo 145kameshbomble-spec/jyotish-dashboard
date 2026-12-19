@@ -5,6 +5,8 @@ import { NextIntlClientProvider, useTranslations } from "next-intl";
 import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 import { ChartGrid } from "../components/ChartGrid";
+import { MatchingPanel, NumerologyPanel, RectificationPanel, ReportView } from "../components/Phase4";
+import { pick, pickList } from "../components/bilingual";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -57,6 +59,10 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
   const [dailyForecast, setDailyForecast] = useState<any>(null);
   const [sadeSati, setSadeSati] = useState<any>(null);
   const [forecastLoading, setForecastLoading] = useState(false);
+  const [rectification, setRectification] = useState<any>(null);
+  const [eventTypes, setEventTypes] = useState<any[]>([]);
+  const [matching, setMatching] = useState<any>(null);
+  const [numerology, setNumerology] = useState<any>(null);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -98,6 +104,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
       setChart(await res.json());
       setBirthRequest(body);
       setMonthlyForecast(null); setDailyForecast(null); setSadeSati(null);
+      setRectification(null); setMatching(null); setNumerology(null);
     } catch (e: any) { setError(e.message); }
     setWaking(false);
     setLoading(false);
@@ -117,6 +124,33 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
     setForecastLoading(false);
   }
 
+  async function postJson(path: string, body: any, setter: (v: any) => void) {
+    setForecastLoading(true);
+    try {
+      const res = await fetchWithWakeRetry(`${API}${path}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      }, () => setWaking(true));
+      setWaking(false);
+      if (res.ok) setter(await res.json());
+      else setError((await res.json()).detail || "Request failed");
+    } catch (e: any) { setError(e.message); }
+    setForecastLoading(false);
+  }
+
+  useEffect(() => {
+    if (!birthRequest) return;
+    if (tab === "rectify" && eventTypes.length === 0) {
+      fetchWithWakeRetry(`${API}/api/rectify/event-types`, {}, () => setWaking(true))
+        .then(async (res) => { if (res.ok) setEventTypes((await res.json()).event_types); })
+        .catch(() => { /* the panel falls back to an empty picker */ });
+    }
+    if (tab === "numerology" && !numerology) {
+      postJson("/api/numerology", { name: birthRequest.name, date_of_birth: birthRequest.date_of_birth }, setNumerology);
+    }
+    if (tab === "report" && !monthlyForecast) loadForecast("monthly", { months: 12 }, setMonthlyForecast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, birthRequest]);
+
   useEffect(() => {
     if (!birthRequest) return;
     // "This Month" and "Year Ahead" share one 12-month fetch: the forecast starts at the
@@ -129,11 +163,11 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, birthRequest]);
 
-  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati"] as const;
+  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati", "rectify", "matching", "numerology", "report"] as const;
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1e1b4b_0,_#080d1a_42%)]">
-      <header className="border-b border-violet-300/10 px-4 py-5 sm:px-8">
+      <header className="no-print border-b border-violet-300/10 px-4 py-5 sm:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <div><h1 className="text-xl font-semibold text-violet-100">✦ {t("app.title")}</h1><p className="text-sm text-slate-400">{t("app.subtitle")}</p></div>
           <div className="flex items-center gap-2">
@@ -144,7 +178,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
       </header>
 
       {showHowWeWork ? <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8"><HowWeWork locale={locale} /></div> : <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[340px_1fr] sm:px-8">
-        <aside className="h-fit rounded-2xl border border-violet-300/10 bg-slate-950/70 p-5 shadow-2xl">
+        <aside className="no-print h-fit rounded-2xl border border-violet-300/10 bg-slate-950/70 p-5 shadow-2xl">
           <form onSubmit={(e) => { e.preventDefault(); calculate(); }} className="space-y-4">
             <label className="block text-sm text-slate-300">{t("form.name")}<input name="name" defaultValue="Birth Chart" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label>
             <div className="grid grid-cols-2 gap-3"><label className="text-sm text-slate-300">{t("form.date")}<input name="date" type="date" defaultValue="2000-02-29" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label><label className="text-sm text-slate-300">{t("form.time")}<input name="time" type="time" defaultValue="06:45" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label></div>
@@ -163,7 +197,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
         <section className="min-w-0">
           {chart ? (
             <>
-              <nav className="mb-4 flex gap-2 overflow-x-auto pb-2">{tabs.map((name) => <button key={name} onClick={() => setTab(name)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>{t(`tabs.${name}`)}</button>)}</nav>
+              <nav className="no-print mb-4 flex gap-2 overflow-x-auto pb-2">{tabs.map((name) => <button key={name} onClick={() => setTab(name)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>{t(`tabs.${name}`)}</button>)}</nav>
               {tab === "overview" && <Overview chart={chart} />}
               {tab === "charts" && <div><div className="mb-4 flex flex-wrap gap-3"><select value={varga} onChange={(e) => setVarga(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2">{Object.keys(chart.divisional_charts).map((d) => <option key={d}>{d}</option>)}</select><button onClick={() => setChartStyle(chartStyle === "north" ? "south" : "north")} className="rounded-lg border border-slate-700 px-3 py-2">{chartStyle === "north" ? "South Indian" : "North Indian"}</button></div><ChartGrid chart={chart.divisional_charts[varga]} style={chartStyle} /></div>}
               {tab === "planets" && <Planets chart={chart} />}
@@ -177,6 +211,12 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
               {tab === "this_month" && <ThisMonth forecast={monthlyForecast} chart={chart} loading={forecastLoading} locale={locale} />}
               {tab === "year_ahead" && <YearAhead forecast={monthlyForecast} chart={chart} loading={forecastLoading} locale={locale} />}
               {tab === "sade_sati" && <SadeSatiPage report={sadeSati} loading={forecastLoading} locale={locale} />}
+              {tab === "rectify" && <RectificationPanel birthRequest={birthRequest} eventTypes={eventTypes} loading={forecastLoading} result={rectification} locale={locale}
+                onRun={(extra: any) => postJson("/api/rectify", { ...birthRequest, ...extra }, setRectification)} />}
+              {tab === "matching" && <MatchingPanel birthRequest={birthRequest} loading={forecastLoading} result={matching} locale={locale}
+                onRun={(partner: any) => postJson("/api/match", { bride: { ...birthRequest, ...partner }, groom: birthRequest }, setMatching)} />}
+              {tab === "numerology" && <NumerologyPanel result={numerology} loading={forecastLoading} locale={locale} />}
+              {tab === "report" && <ReportView chart={chart} monthlyForecast={monthlyForecast} locale={locale} />}
             </>
           ) : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
         </section>
@@ -216,8 +256,9 @@ function LifeAreas({ chart, locale }: any) {
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium text-white ${RATING_COLOR[area.strength_rating]}`}>{t(`labels.${RATING_LABEL_KEY[area.strength_rating]}`)}</span>
           <div className="mt-2 h-2 rounded bg-slate-800"><div className={`h-2 rounded ${RATING_COLOR[area.strength_rating]}`} style={{ width: `${strengthBarPercent(area.strength_score)}%` }} /></div>
           <p className="mt-3 text-sm text-slate-300">{locale === "hi" ? area.summary_hi : area.summary_en}</p>
-          {area.supporting_factors.length > 0 && <p className="mt-3 text-xs text-emerald-300">+ {area.supporting_factors.join("; ")}</p>}
-          {area.challenging_factors.length > 0 && <p className="mt-2 text-xs text-amber-300">~ {area.challenging_factors.join("; ")}</p>}
+          {pickList(area, "supporting_factors", locale).length > 0 && <p className="mt-3 text-xs text-emerald-300">+ {pickList(area, "supporting_factors", locale).join("; ")}</p>}
+          {pickList(area, "challenging_factors", locale).length > 0 && <p className="mt-2 text-xs text-amber-300">~ {pickList(area, "challenging_factors", locale).join("; ")}</p>}
+          {pick(area, "professional_advice", locale) && <p className="mt-3 rounded-lg border border-sky-400/20 bg-sky-950/30 p-2 text-xs text-sky-200">{pick(area, "professional_advice", locale)}</p>}
           <details className="mt-3 text-xs text-slate-400">
             <summary className="cursor-pointer text-violet-300">{t("labels.why")}</summary>
             <div className="mt-2 space-y-2">
@@ -355,8 +396,8 @@ function Remedies({ chart, locale }: any) {
           {chart.remedies.planets.map((r: any) => (
             <div key={r.planet} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
               <div className="flex items-center gap-2"><span className="font-medium text-violet-200">{r.planet}</span><span className="rounded-full bg-violet-600/60 px-2 py-0.5 text-[10px] uppercase text-white">{t(`labels.${ACTION_LABEL_KEY[r.action]}`)}</span></div>
-              <p className="mt-2 text-xs text-slate-400">{r.reason}</p>
-              <p className="mt-1 text-xs text-slate-500">{r.duration}</p>
+              <p className="mt-2 text-xs text-slate-400">{pick(r, "reason", locale)}</p>
+              <p className="mt-1 text-xs text-slate-500">{pick(r, "duration", locale)}</p>
               <RemedyTiers tiers={r.tiers} idPrefix={r.planet} locale={locale} />
             </div>
           ))}
@@ -480,7 +521,7 @@ function linkedRemedyCards(chart: any, areas: string[]) {
   return (chart.remedies.planets || []).filter((r: any) => planets.has(r.planet));
 }
 
-function LinkedRemedies({ chart, areas }: { chart: any; areas: string[] }) {
+function LinkedRemedies({ chart, areas, locale }: { chart: any; areas: string[]; locale: string }) {
   const t = useTranslations();
   const cards = linkedRemedyCards(chart, areas);
   if (cards.length === 0) return null;
@@ -488,7 +529,7 @@ function LinkedRemedies({ chart, areas }: { chart: any; areas: string[] }) {
     <div className="mt-3">
       <p className="mb-1 text-xs text-slate-500">{t("labels.linkedRemedies")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        {cards.map((r: any) => <div key={r.planet} className="rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-xs"><b className="text-violet-200">{r.planet}</b> - {r.reason}</div>)}
+        {cards.map((r: any) => <div key={r.planet} className="rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-xs"><b className="text-violet-200">{r.planet}</b> - {pick(r, "reason", locale)}</div>)}
       </div>
     </div>
   );
@@ -508,13 +549,13 @@ function ThisMonth({ forecast, chart, loading, locale }: any) {
         {focusOn.length > 0 && <p className="text-sm text-emerald-300">{t("labels.focusOn")}: {focusOn.join(", ")}</p>}
         {beCareful.length > 0 && <p className="mt-2 text-sm text-amber-300">{t("labels.beCareful")}: {beCareful.map((a) => chart.life_areas[a].title_en).join(", ")}</p>}
         <div className="mt-3"><p className="mb-1 text-xs text-slate-500">{t("labels.keyDates")}</p><KeyDatesList events={month.key_dates} /></div>
-        <LinkedRemedies chart={chart} areas={beCareful.length ? beCareful : areaEntries.map((e) => e.area)} />
+        <LinkedRemedies chart={chart} areas={beCareful.length ? beCareful : areaEntries.map((e) => e.area)} locale={locale} />
       </Card>
       <div className="grid gap-3 sm:grid-cols-2">
         {areaEntries.map((e) => (
           <div key={e.area} className="rounded-xl border border-violet-300/10 bg-slate-950/70 p-4">
             <div className="flex items-center justify-between"><span className="font-medium text-violet-200">{chart.life_areas[e.area].title_en}</span><span className={`rounded-full px-2 py-0.5 text-[10px] uppercase text-white ${FORECAST_LABEL_COLOR[e.label]}`}>{t(`labels.${FORECAST_LABEL_KEY[e.label]}`)}</span></div>
-            <ul className="mt-2 space-y-1 text-xs text-slate-400">{e.reasons.map((r: string, i: number) => <li key={i}>- {r}</li>)}</ul>
+            <ul className="mt-2 space-y-1 text-xs text-slate-400">{pickList(e, "reasons", locale).map((r: string, i: number) => <li key={i}>- {r}</li>)}</ul>
           </div>
         ))}
       </div>
@@ -558,9 +599,9 @@ function YearAhead({ forecast, chart, loading, locale }: any) {
       {selectedEntry && (
         <Card title={`${chart.life_areas[selected!.area].title_en} - ${selectedEntry.month}`}>
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium text-white ${FORECAST_LABEL_COLOR[selectedEntry.label]}`}>{t(`labels.${FORECAST_LABEL_KEY[selectedEntry.label]}`)}</span>
-          <ul className="mt-3 space-y-1 text-sm text-slate-300">{selectedEntry.reasons.map((r: string, i: number) => <li key={i}>- {r}</li>)}</ul>
+          <ul className="mt-3 space-y-1 text-sm text-slate-300">{pickList(selectedEntry, "reasons", locale).map((r: string, i: number) => <li key={i}>- {r}</li>)}</ul>
           <div className="mt-3"><p className="mb-1 text-xs text-slate-500">{t("labels.keyDates")}</p><KeyDatesList events={selectedEntry.key_dates} /></div>
-          <LinkedRemedies chart={chart} areas={[selected!.area]} />
+          <LinkedRemedies chart={chart} areas={[selected!.area]} locale={locale} />
         </Card>
       )}
     </div>

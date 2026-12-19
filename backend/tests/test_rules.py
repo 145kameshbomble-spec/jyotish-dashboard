@@ -112,6 +112,37 @@ def test_rule_schema_has_required_fields():
     assert len(ids) == len(set(ids)), "duplicate rule ids"
 
 
+def test_every_nakshatra_name_has_a_reading_entry():
+    # Regression test: core.NAKSHATRAS had "Anula" where the readings tables (correctly)
+    # had "Anuradha", so any chart with the Moon in that nakshatra - roughly one in 27 -
+    # raised a KeyError and returned 422 from /api/chart.
+    from backend.engine.core import NAKSHATRAS
+    from backend.rules.readings import NAKSHATRA_TRAITS_EN, NAKSHATRA_TRAITS_HI
+
+    assert len(NAKSHATRAS) == 27
+    for name in NAKSHATRAS:
+        assert name in NAKSHATRA_TRAITS_EN, f"{name} has no English reading"
+        assert name in NAKSHATRA_TRAITS_HI, f"{name} has no Hindi reading"
+
+
+def test_readings_build_for_a_moon_in_every_nakshatra():
+    from datetime import timedelta
+
+    from backend.engine.core import nakshatra_for
+
+    seen = set()
+    probe = datetime(2027, 1, 1, 12, 0)
+    for day in range(30):  # one lunar cycle covers all 27 nakshatras
+        chart = build_chart(
+            name="probe", birth_local=probe + timedelta(days=day),
+            latitude=28.6139, longitude=77.2090, timezone_name="Asia/Kolkata",
+        )
+        moon = next(p for p in chart["planets"] if p["name"] == "Moon")
+        seen.add(nakshatra_for(moon["longitude"])["index"])
+        all_readings(chart)  # must not raise for any nakshatra
+    assert len(seen) >= 25, "expected a lunar cycle to cover nearly every nakshatra"
+
+
 def test_readings_have_tags_field():
     readings = all_readings(REFERENCE_CHART)
     for reading in readings["planet_in_house"] + readings["lord_in_house"]:
