@@ -79,7 +79,7 @@ export function RectificationPanel({ birthRequest, eventTypes, onRun, result, lo
           <button
             disabled={!birthRequest || usable.length === 0 || loading}
             onClick={() => onRun({ window_start: windowStart, window_end: windowEnd, life_events: usable })}
-            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
+            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:bg-violet-900 disabled:text-violet-200 disabled:cursor-not-allowed">
             {loading ? "..." : t("labels.runRectification")}
           </button>
         </div>
@@ -186,7 +186,7 @@ export function MatchingPanel({ birthRequest, onRun, result, loading, locale }: 
           </label>
         </div>
         <button disabled={!birthRequest || loading} onClick={() => onRun(partner)}
-                className="mt-3 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
+                className="mt-3 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:bg-violet-900 disabled:text-violet-200 disabled:cursor-not-allowed">
           {loading ? "..." : t("labels.runMatching")}
         </button>
       </Card>

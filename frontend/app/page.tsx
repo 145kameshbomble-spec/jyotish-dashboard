@@ -6,6 +6,7 @@ import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 import { ChartGrid } from "../components/ChartGrid";
 import { MatchingPanel, NumerologyPanel, RectificationPanel, ReportView } from "../components/Phase4";
+import { AccountPanel, AskPanel, KpPanel, PrivacyPage } from "../components/Phase5";
 import { pick, pickList } from "../components/bilingual";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -63,6 +64,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
   const [eventTypes, setEventTypes] = useState<any[]>([]);
   const [matching, setMatching] = useState<any>(null);
   const [numerology, setNumerology] = useState<any>(null);
+  const [kpReport, setKpReport] = useState<any>(null);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -104,7 +106,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
       setChart(await res.json());
       setBirthRequest(body);
       setMonthlyForecast(null); setDailyForecast(null); setSadeSati(null);
-      setRectification(null); setMatching(null); setNumerology(null);
+      setRectification(null); setMatching(null); setNumerology(null); setKpReport(null);
     } catch (e: any) { setError(e.message); }
     setWaking(false);
     setLoading(false);
@@ -148,6 +150,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
       postJson("/api/numerology", { name: birthRequest.name, date_of_birth: birthRequest.date_of_birth }, setNumerology);
     }
     if (tab === "report" && !monthlyForecast) loadForecast("monthly", { months: 12 }, setMonthlyForecast);
+    if (tab === "kp" && !kpReport) postJson("/api/kp/chart", birthRequest, setKpReport);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, birthRequest]);
 
@@ -163,10 +166,14 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, birthRequest]);
 
-  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati", "rectify", "matching", "numerology", "report"] as const;
+  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati", "rectify", "matching", "numerology", "kp", "ask", "report", "account", "privacy"] as const;
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1e1b4b_0,_#080d1a_42%)]">
+      {/* First focusable element on the page, so keyboard users can jump past the
+          birth form straight to whichever tab they opened. Lives here rather than in
+          layout.tsx so it follows the language toggle. */}
+      <a href="#main-content" className="skip-link">{t("labels.skipToContent")}</a>
       <header className="no-print border-b border-violet-300/10 px-4 py-5 sm:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <div><h1 className="text-xl font-semibold text-violet-100">✦ {t("app.title")}</h1><p className="text-sm text-slate-400">{t("app.subtitle")}</p></div>
@@ -188,16 +195,16 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
             {place && <p className="text-xs text-emerald-300">{t("form.timezone")}: {place.timezone}</p>}
             <label className="block text-sm text-slate-300">{t("form.ayanamsa")}<select name="ayanamsa" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="lahiri">Lahiri</option><option value="raman">Raman</option><option value="kp">KP</option><option value="true_chitrapaksha">True Chitrapaksha</option></select></label>
             <label className="block text-sm text-slate-300">{t("form.node")}<select name="node" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="mean">Mean</option><option value="true">True</option></select></label>
-            <button disabled={loading} className="w-full rounded-lg bg-violet-600 px-4 py-3 font-medium text-white hover:bg-violet-500 disabled:opacity-50">{loading ? "…" : t("form.calculate")}</button>
+            <button disabled={loading} className="w-full rounded-lg bg-violet-600 px-4 py-3 font-medium text-white hover:bg-violet-500 disabled:bg-violet-900 disabled:text-violet-200 disabled:cursor-not-allowed">{loading ? "…" : t("form.calculate")}</button>
             {waking && <p className="text-sm text-sky-300">{t("form.waking")}</p>}
             {error && <p className="text-sm text-rose-300">{error}</p>}
           </form>
         </aside>
 
-        <section className="min-w-0">
+        <section id="main-content" className="min-w-0" aria-label="Chart results">
           {chart ? (
             <>
-              <nav className="no-print mb-4 flex gap-2 overflow-x-auto pb-2">{tabs.map((name) => <button key={name} onClick={() => setTab(name)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>{t(`tabs.${name}`)}</button>)}</nav>
+              <nav className="no-print mb-4 flex gap-2 overflow-x-auto pb-2">{tabs.map((name) => <button key={name} onClick={() => setTab(name)} aria-current={tab === name ? "page" : undefined} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>{t(`tabs.${name}`)}</button>)}</nav>
               {tab === "overview" && <Overview chart={chart} />}
               {tab === "charts" && <div><div className="mb-4 flex flex-wrap gap-3"><select value={varga} onChange={(e) => setVarga(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2">{Object.keys(chart.divisional_charts).map((d) => <option key={d}>{d}</option>)}</select><button onClick={() => setChartStyle(chartStyle === "north" ? "south" : "north")} className="rounded-lg border border-slate-700 px-3 py-2">{chartStyle === "north" ? "South Indian" : "North Indian"}</button></div><ChartGrid chart={chart.divisional_charts[varga]} style={chartStyle} /></div>}
               {tab === "planets" && <Planets chart={chart} />}
@@ -217,8 +224,35 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
                 onRun={(partner: any) => postJson("/api/match", { bride: { ...birthRequest, ...partner }, groom: birthRequest }, setMatching)} />}
               {tab === "numerology" && <NumerologyPanel result={numerology} loading={forecastLoading} locale={locale} />}
               {tab === "report" && <ReportView chart={chart} monthlyForecast={monthlyForecast} locale={locale} />}
+              {tab === "kp" && <KpPanel report={kpReport} loading={forecastLoading} locale={locale} />}
+              {tab === "ask" && <AskPanel locale={locale} onAsk={async (question: string) => {
+                const res = await fetchWithWakeRetry(`${API}/api/ask`, {
+                  method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ ...birthRequest, question, language: locale }),
+                }, () => setWaking(true));
+                setWaking(false);
+                if (!res.ok) throw new Error(`ask failed: ${res.status}`);
+                return res.json();
+              }} />}
+              {tab === "account" && <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />}
+              {tab === "privacy" && <PrivacyPage locale={locale} />}
             </>
-          ) : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
+          ) : (
+            <>
+              <nav className="no-print mb-4 flex gap-2 overflow-x-auto pb-2" aria-label="Sections available without a chart">
+                {(["account", "privacy"] as const).map((name) => (
+                  <button key={name} onClick={() => setTab(name)}
+                    aria-current={tab === name ? "page" : undefined}
+                    className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>
+                    {t(`tabs.${name}`)}
+                  </button>
+                ))}
+              </nav>
+              {tab === "account" ? <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />
+                : tab === "privacy" ? <PrivacyPage locale={locale} />
+                : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
+            </>
+          )}
         </section>
       </div>}
     </main>
@@ -641,10 +675,12 @@ export default function Page() {
 }
 
 function LocaleShell({ locale, setLocale }: any) {
-  return <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : hi}><DashboardLocale locale={locale} setLocale={setLocale} /></NextIntlClientProvider>;
-}
-
-function DashboardLocale({ locale, setLocale }: any) {
-  const t = useTranslations();
-  return <Dashboard locale={locale} setLocale={setLocale} />;
+  // timeZone is set explicitly because there is no next-intl request config: without it
+  // next-intl logs ENVIRONMENT_FALLBACK during the static prerender. Nothing here uses
+  // next-intl's date/number formatters, so the value only has to be deterministic.
+  return (
+    <NextIntlClientProvider locale={locale} timeZone="UTC" messages={locale === "en" ? en : hi}>
+      <Dashboard locale={locale} setLocale={setLocale} />
+    </NextIntlClientProvider>
+  );
 }

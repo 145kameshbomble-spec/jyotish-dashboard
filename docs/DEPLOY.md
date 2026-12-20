@@ -93,3 +93,99 @@ nothing needs to change to run `npm run dev` locally.
   in ~600-year blocks, and `_18` is the smallest block that covers the required
   1800-2100 range (it actually extends to 2399; there is no smaller official file that
   covers 1800-2100 alone).
+
+---
+
+# Phase 5: accounts, database and production
+
+Phases 1-4 need none of this - the app runs fully without a database or any account
+system. Everything below is only for running the optional sign-in, saved profiles and
+the self-hosted path.
+
+## Required environment variables once accounts are enabled
+
+| Variable | Why | If unset |
+|---|---|---|
+| `ENCRYPTION_KEY` | Field-level encryption of saved birth data | Falls back to a **derived development key**. `/api/runtime/stats` reports `encryption_key_from_environment: false`. Never ship like this. |
+| `DATABASE_URL` | Where accounts/profiles live | SQLite at `backend/data/accounts.db` |
+| `APP_BASE_URL` | Where magic-link sign-in links point | `http://localhost:3000` |
+| `SMTP_HOST` (+ `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`) | Sends sign-in links | Links are **logged, not emailed**, and returned in the API response in development only |
+| `ENVIRONMENT` | Set to `production` to stop development conveniences | `development` |
+| `SENTRY_DSN` | Optional error monitoring | Nothing is sent anywhere |
+
+Generate the encryption key once and store it somewhere you will not lose it:
+
+```powershell
+python -m backend.scripts.generate_key
+```
+
+**Rotating `ENCRYPTION_KEY` makes existing saved profiles unreadable.** Decryption fails
+loudly rather than returning wrong data. To rotate, export profiles first, rotate, then
+re-import.
+
+## Self-hosted path (VPS + Docker Compose)
+
+`docker-compose.yml` runs the API, PostgreSQL and a nightly backup sidecar.
+
+```powershell
+copy .env.example .env     # then fill in POSTGRES_PASSWORD and ENCRYPTION_KEY
+docker compose up -d --build
+docker compose logs -f api
+```
+
+- The API image runs as a non-root user and never writes to disk at runtime.
+- Backups: a `pg_dump` runs daily into `./backups`, keeping 14 days.
+  Restore with `docker compose exec -T db psql -U jyotish jyotish < backups/<file>.sql`.
+  **Test a restore before you rely on it** - an untested backup is not a backup.
+- Schema: tables are created on first use. There is no migration tool yet; if you change
+  a model after going live you will need to add one (Alembic) or migrate by hand.
+
+## Render + Vercel path with accounts
+
+Render's free plan has no persistent disk, so SQLite will not survive a restart. Add a
+Render PostgreSQL instance and set `DATABASE_URL` to its internal connection string,
+plus `ENCRYPTION_KEY`, `APP_BASE_URL` and the SMTP variables on the service.
+
+## Rate limiting and caching
+
+Both are in-process (`backend/api/runtime.py`): 60 requests/minute per client by
+default (`RATE_LIMIT_REQUESTS`, `RATE_LIMIT_WINDOW_SECONDS`) and an LRU of 256 computed
+charts (`CHART_CACHE_SIZE`). `/health` and `/docs` are exempt so uptime checks never
+trip the limiter.
+
+**They are per-process.** Run two workers and you effectively have two caches and double
+the rate limit. For more than one instance, move both to Redis before scaling out.
+
+## Measured performance
+
+Measured on this codebase, chart computation including all Phase 2 rule evaluation:
+
+| Path | Median | p95 |
+|---|---|---|
+| Cold chart, main thread | 10.4 ms | 13.5 ms |
+| Cold chart, worker thread (how FastAPI actually runs sync endpoints) | 23.4 ms | 27.0 ms |
+| Cache hit | 0.02 ms | - |
+
+Comfortably inside the 300 ms target. Note the ~2-10x worker-thread penalty on
+pyswisseph (see `docs/METHODS.md`) - always measure in the server context, not a script.
+
+## Accessibility, SEO and PWA
+
+- `axe-core` reports **zero WCAG 2.1 A/AA violations** across the landing form, chart
+  results, Planets, KP and Privacy views, including during loading states.
+- A translated skip link is the first keyboard stop; focus rings are explicit;
+  `prefers-reduced-motion` is honoured.
+- `app/layout.tsx` carries Open Graph/Twitter metadata, `app/sitemap.ts` generates
+  `/sitemap.xml`, and `public/robots.txt` allows indexing. Set `NEXT_PUBLIC_SITE_URL`
+  so canonical URLs are right.
+- PWA: `public/manifest.webmanifest` plus an SVG icon makes the app installable. There
+  is deliberately **no service worker** - caching stale chart data offline would be
+  worse than being honest that the app needs the API.
+
+## Privacy posture
+
+- No third-party analytics, ad SDKs or social pixels. A test
+  (`test_principles_audit.py`) fails the build if one is added.
+- Error reports are scrubbed of birth data, emails and tokens before sending
+  (`backend/api/monitoring.py`), and monitoring is off entirely without a DSN.
+- Sign-in links and session tokens are stored only as SHA-256 hashes.

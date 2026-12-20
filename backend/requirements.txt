@@ -7,3 +7,7 @@ pytest==9.2.0
 httpx==0.29.0
 numpy==2.4.6
 tzdata==2026.6
+sqlalchemy==2.0.44
+cryptography==46.0.3
+# Optional: install only if you set SENTRY_DSN (see backend/api/monitoring.py)
+# sentry-sdk==2.44.0

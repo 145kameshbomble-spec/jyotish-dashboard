@@ -1,0 +1,14 @@
+{
+  "name": "Jyotish Dashboard",
+  "short_name": "Jyotish",
+  "description": "Accurate Vedic astrology, clearly explained - with every reading showing its sources and limitations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080d1a",
+  "theme_color": "#1e1b4b",
+  "lang": "en",
+  "categories": ["education", "lifestyle"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

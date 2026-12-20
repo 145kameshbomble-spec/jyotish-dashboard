@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Nothing here is personalised in the URL - charts are calculated client-side from a
+# form, so there are no user pages to keep out of an index.
+Sitemap: /sitemap.xml

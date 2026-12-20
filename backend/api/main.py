@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Cookie, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from backend.config import ALLOWED_ORIGINS
@@ -16,6 +18,14 @@ from backend.forecast.monthly_score import forecast_life_areas
 from backend.forecast.sade_sati import compute as sade_sati_compute
 from backend.matching.milan import milan
 from backend.numerology.chaldean import report as numerology_report
+from backend.accounts import service as accounts_service
+from backend.accounts.crypto import encryption_is_production_ready
+from backend.accounts.models import get_session as accounts_session
+from backend.accounts.models import user_for_session
+from backend.api.monitoring import init_monitoring
+from backend.api.runtime import chart_cache, rate_limiter
+from backend.ask.engine import answer_question
+from backend.kp.chart import build_kp_chart
 from backend.rectification.engine import rectify
 from backend.rectification.events import EVENT_TYPES
 from backend.remedies.engine import dosha_remedies, planet_remedies
@@ -34,6 +44,7 @@ logger = logging.getLogger("jyotish.startup")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    init_monitoring()
     if resource is not None:
         peak_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         logger.info("Startup peak memory: %.1f MB", peak_kb / 1024)
@@ -46,9 +57,44 @@ app = FastAPI(title="Jyotish Dashboard API", version="1.0", docs_url="/docs", op
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    """Applied to the compute-heavy API surface only - health checks and docs stay
+    free so uptime monitoring never trips the limiter."""
+    path = request.url.path
+    if path.startswith("/api/") and request.method in ("POST", "GET"):
+        client_id = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (
+            request.client.host if request.client else "unknown")
+        allowed, remaining, retry_after = rate_limiter.check(client_id)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                headers={"Retry-After": str(retry_after)},
+                content={
+                    "detail": "Too many requests. Please wait a moment and try again.",
+                    "retry_after_seconds": retry_after,
+                },
+            )
+        response = await call_next(request)
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
+        return response
+    return await call_next(request)
+
+
 @app.get("/health")
 def health_check() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/api/runtime/stats")
+def runtime_stats() -> dict:
+    """Operational visibility without exposing anything about users or their charts."""
+    return {
+        "chart_cache": chart_cache.stats(),
+        "rate_limit": {"requests": rate_limiter.limit, "window_seconds": rate_limiter.window},
+        "encryption_key_from_environment": encryption_is_production_ready(),
+        "error_monitoring_configured": bool(os.environ.get("SENTRY_DSN")),
+    }
 
 
 class ChartRequest(BaseModel):
@@ -78,6 +124,11 @@ def places(q: str = Query(default="", min_length=0), limit: int = Query(default=
 
 
 def _build_full_chart(request: ChartRequest) -> dict:
+    cache_key = chart_cache.key_for(request.model_dump())
+    cached = chart_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         local = datetime.fromisoformat(f"{request.date_of_birth}T{request.time_of_birth}")
     except ValueError as exc:
@@ -106,6 +157,7 @@ def _build_full_chart(request: ChartRequest) -> dict:
             "planets": planet_remedies(result),
             "doshas": dosha_remedies(result),
         }
+        chart_cache.put(cache_key, result)
         return result
     except HTTPException:
         raise
@@ -245,3 +297,137 @@ def numerology(request: NumerologyRequest) -> dict:
         return numerology_report(request.name, date.fromisoformat(request.date_of_birth))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# --------------------------------------------------------------- KP (Phase 5)
+
+@app.post("/api/kp/chart")
+def kp_chart(request: ChartRequest) -> dict:
+    """KP is deliberately its own endpoint rather than extra keys on /api/chart: it uses
+    a different ayanamsa and house system, and merging the two would invite reading one
+    system's houses with the other's significators."""
+    result = _build_full_chart(request)
+    try:
+        birth_utc = datetime.fromisoformat(result["birth"]["datetime_utc"])
+        return build_kp_chart(birth_utc, request.latitude, request.longitude, request.node_type)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------- Ask your chart (Phase 5)
+
+class AskRequest(ChartRequest):
+    question: str = Field(min_length=1, max_length=500)
+    include_forecast: bool = True
+
+
+@app.post("/api/ask")
+def ask(request: AskRequest) -> dict:
+    result = _build_full_chart(request)
+    forecast = None
+    if request.include_forecast:
+        try:
+            forecast = forecast_life_areas(result, months=12)
+        except Exception:  # a forecast failure must not take the whole answer down
+            forecast = None
+    return answer_question(request.question, result, forecast, locale=request.language)
+
+
+# ------------------------------------------------------- Accounts (Phase 5)
+
+class EmailRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class TokenRequest(BaseModel):
+    token: str = Field(min_length=10)
+
+
+class SaveProfileRequest(BaseModel):
+    label: str = Field(min_length=1, max_length=120)
+    relationship: str | None = None
+    birth_data: ChartRequest
+
+
+def _require_user(session_token: str | None):
+    if not session_token:
+        raise HTTPException(status_code=401, detail="Sign in to use saved profiles")
+    with accounts_session() as session:
+        user = user_for_session(session, session_token)
+        if user is None:
+            raise HTTPException(status_code=401, detail="This session has expired. Please sign in again.")
+        # detach a lightweight copy so callers do not hold an open session
+        return type("CurrentUser", (), {"id": user.id, "email": user.email, "created_at": user.created_at})()
+
+
+def _session_token(authorization: str | None, cookie: str | None) -> str | None:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization[7:].strip()
+    return cookie
+
+
+@app.post("/api/auth/magic-link")
+def auth_magic_link(request: EmailRequest) -> dict:
+    try:
+        return accounts_service.request_magic_link(request.email)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/verify")
+def auth_verify(request: TokenRequest) -> dict:
+    try:
+        return accounts_service.verify_magic_link(request.token)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/sign-out")
+def auth_sign_out(authorization: str | None = Header(default=None),
+                  session_token: str | None = Cookie(default=None)) -> dict:
+    token = _session_token(authorization, session_token)
+    return accounts_service.sign_out(token) if token else {"signed_out": True}
+
+
+@app.get("/api/account/profiles")
+def account_profiles(authorization: str | None = Header(default=None),
+                     session_token: str | None = Cookie(default=None)) -> dict:
+    user = _require_user(_session_token(authorization, session_token))
+    return {"profiles": accounts_service.list_profiles(user)}
+
+
+@app.post("/api/account/profiles")
+def account_save_profile(request: SaveProfileRequest,
+                         authorization: str | None = Header(default=None),
+                         session_token: str | None = Cookie(default=None)) -> dict:
+    user = _require_user(_session_token(authorization, session_token))
+    try:
+        return accounts_service.save_profile(user, request.label, request.relationship,
+                                             request.birth_data.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.delete("/api/account/profiles/{profile_id}")
+def account_delete_profile(profile_id: int,
+                           authorization: str | None = Header(default=None),
+                           session_token: str | None = Cookie(default=None)) -> dict:
+    user = _require_user(_session_token(authorization, session_token))
+    try:
+        return accounts_service.delete_profile(user, profile_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/account/export")
+def account_export(authorization: str | None = Header(default=None),
+                   session_token: str | None = Cookie(default=None)) -> dict:
+    user = _require_user(_session_token(authorization, session_token))
+    return accounts_service.export_everything(user)
+
+
+@app.delete("/api/account")
+def account_delete_everything(authorization: str | None = Header(default=None),
+                              session_token: str | None = Cookie(default=None)) -> dict:
+    user = _require_user(_session_token(authorization, session_token))
+    return accounts_service.delete_everything(user)

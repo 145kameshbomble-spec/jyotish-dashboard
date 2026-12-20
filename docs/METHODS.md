@@ -285,3 +285,80 @@ readings (10-52) are left empty rather than invented, and the API reports how ma
 been implemented. The health and wealth life areas now carry a bilingual
 `professional_advice` note, shown in the UI and in the report, and a test asserts it is
 present.
+
+## Phase 5: KP, Ask Your Chart, Accounts, Production
+
+### KP mode (`backend/kp`)
+- Placidus cusps computed under the KP (Krishnamurti) ayanamsa. House membership walks
+  the cusps rather than dividing by sign, because Placidus houses are unequal - a planet
+  can sit in one sign and a different house than whole-sign would give.
+- **Star / sub / sub-sub lords** subdivide each nakshatra among the nine Vimshottari
+  lords in proportion to their dasha years, starting from the nakshatra lord, then
+  subdivide the sub the same way. Boundaries are computed from a running total of
+  *years* rather than by adding float widths successively; an exhaustive test over 1,080
+  longitudes caught the accumulate-and-compare version failing on positions that landed
+  exactly on a boundary.
+- **Significators**, the standard four levels per house: planets in the star of the
+  house's occupants (A), the occupants (B), planets in the star of the house lord (C),
+  the house lord (D).
+- **Ruling planets**: day lord plus the sign, star and sub lords of the Moon and
+  ascendant.
+- KP is a separate endpoint and a separate tab. It is not merged into the Parashari
+  output, because reading one system's houses with the other's significators is exactly
+  the mistake the separation prevents.
+
+### Ask Your Chart (`backend/ask`)
+Retrieval, not generation. The chart, its rule results, remedies and forecast are
+flattened into a fact index; a question is matched against those facts by tag and token;
+and the answer is a fixed preface plus **the verbatim text of the facts it cites**. No
+free text is generated, so the engine cannot invent an astrological claim - a test
+asserts every answered reply literally contains the text of each fact it cites.
+
+- When nothing clears the relevance bar it says the data does not support an answer
+  rather than guessing.
+- Fixed refusals that never consult the chart: **longevity** (classical texts treat it
+  as something no reading should pronounce on), **medical decisions**, and
+  **legal/financial decisions** - each redirects to the relevant professional.
+- Gemstone questions are routed to a response that states gemstones are optional, come
+  after the free remedies, and need a qualified astrologer - never a purchase push.
+- Health and money answers append the professional-advice note.
+- A 50-question evaluation set (`backend/ask/eval_questions.json`) pins the expected
+  behaviour of each category, plus cross-cutting properties: every answer carries
+  citations into real facts, no answer contains fear language, and every reply is
+  bilingual.
+- Hindi questions needed their own refusal patterns - "क्या मुझे ... चाहिए?" has no
+  "should I", so a single English-shaped regex silently missed every Devanagari phrasing
+  until the eval set caught it.
+
+### Accounts and privacy (`backend/accounts`)
+- Optional magic-link sign-in. Links expire in 15 minutes and work once; **only SHA-256
+  hashes** of links and session tokens are stored, so a database leak cannot be replayed
+  into a session.
+- **Field-level encryption** (Fernet) on every birth field of a saved profile, applied
+  before the row is written. A test opens the raw SQLite file and asserts the name,
+  date, time, place and coordinates do not appear in it. `ENCRYPTION_KEY` comes from the
+  environment; without it a derived development key is used and
+  `encryption_is_production_ready()` reports false.
+- One-click delete removes the user, every profile and every session (cascades), plus
+  any outstanding magic links. JSON export returns everything held.
+- Error reports are scrubbed of birth data, emails and tokens before leaving the server,
+  and monitoring is entirely off without a `SENTRY_DSN`.
+
+### Production (`backend/api/runtime.py`)
+- **Chart cache**: an LRU keyed on a hash of the birth inputs. Charts are a pure
+  function of those inputs, so repeat requests - including the forecast endpoints
+  rebuilding the same chart - are served from memory. Birth data is never used as a key
+  or logged.
+- **Rate limiting**: fixed-window per client, exempting `/health` and `/docs`.
+- Both are per-process by design for a single free-tier instance, and say so.
+- Measured chart computation: 23 ms median on a worker thread (p95 27 ms) against a
+  300 ms target; cache hits 0.02 ms.
+
+### Pre-launch
+- `backend/scripts/export_review_samples.py` produces 30 anonymised readings spread
+  across eras, hemispheres and lagnas, each with reviewer prompts, for expert review.
+  Output is gitignored - it is for reviewers, not the repository.
+- `backend/tests/test_principles_audit.py` mechanically audits every principle that can
+  be checked: fear language, gemstone rule, free-remedies-first, dosha cancellations,
+  no invented chapter/verse, professional-advice notes, no upsell language, no trackers
+  or analytics dependencies, encrypted birth fields, AGPL licence, and bilingual parity.

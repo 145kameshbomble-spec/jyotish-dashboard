@@ -1,0 +1,65 @@
+# Self-hosted path: API + PostgreSQL + nightly backups.
+# The Render/Vercel path in docs/DEPLOY.md needs none of this.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jyotish}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-jyotish}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jyotish}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-jyotish}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-jyotish}
+      # Required in production - the app falls back to a derived development key
+      # otherwise, and /api/runtime/stats reports encryption_key_from_environment=false.
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?generate one with backend/scripts/generate_key.py}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      ENVIRONMENT: production
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@localhost}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-60}
+      CHART_CACHE_SIZE: ${CHART_CACHE_SIZE:-256}
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  backup:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    # Nightly dump, keeping 14 days. Restore with:
+    #   docker compose exec -T db psql -U jyotish jyotish < backups/<file>.sql
+    entrypoint: >
+      sh -c 'while true; do
+        pg_dump -h db -U ${POSTGRES_USER:-jyotish} ${POSTGRES_DB:-jyotish}
+          > /backups/jyotish-$$(date +%%Y%%m%%d-%%H%%M).sql 2>/backups/last-error.log || true;
+        find /backups -name "jyotish-*.sql" -mtime +14 -delete;
+        sleep 86400;
+      done'
+    restart: unless-stopped
+
+volumes:
+  db_data:

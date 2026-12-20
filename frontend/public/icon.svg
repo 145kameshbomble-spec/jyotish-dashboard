@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Jyotish Dashboard">
+  <rect width="512" height="512" rx="96" fill="#1e1b4b"/>
+  <g fill="none" stroke="#c4b5fd" stroke-width="14">
+    <rect x="96" y="96" width="320" height="320" transform="rotate(45 256 256)"/>
+    <rect x="136" y="136" width="240" height="240"/>
+  </g>
+  <circle cx="256" cy="256" r="34" fill="#a78bfa"/>
+</svg>
