@@ -106,7 +106,8 @@ the self-hosted path.
 
 | Variable | Why | If unset |
 |---|---|---|
-| `ENCRYPTION_KEY` | Field-level encryption of saved birth data | Falls back to a **derived development key**. `/api/runtime/stats` reports `encryption_key_from_environment: false`. Never ship like this. |
+| `ENCRYPTION_KEY` | Field-level encryption of saved birth data | In development, falls back to a derived key and `/api/runtime/stats` reports `encryption_key_from_environment: false`. **With `ENVIRONMENT=production` the API refuses to start**, because that derived key is a constant in public source and anyone could reproduce it. |
+| `NEXT_PUBLIC_SOURCE_URL` | The AGPL section 13 source offer: the public repository for the version you are running, shown as "Source code" in the footer | The footer link falls back to `/about`, which states plainly that the URL is unset and that the operator must publish the source. **Serving this to other people without it is a licence violation.** |
 | `DATABASE_URL` | Where accounts/profiles live | SQLite at `backend/data/accounts.db` |
 | `APP_BASE_URL` | Where magic-link sign-in links point | `http://localhost:3000` |
 | `SMTP_HOST` (+ `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`) | Sends sign-in links | Links are **logged, not emailed**, and returned in the API response in development only |
@@ -158,7 +159,7 @@ the rate limit. For more than one instance, move both to Redis before scaling ou
 
 ## Measured performance
 
-Measured on this codebase, chart computation including all Phase 2 rule evaluation:
+Chart computation including all Phase 2 rule evaluation:
 
 | Path | Median | p95 |
 |---|---|---|
@@ -166,8 +167,39 @@ Measured on this codebase, chart computation including all Phase 2 rule evaluati
 | Cold chart, worker thread (how FastAPI actually runs sync endpoints) | 23.4 ms | 27.0 ms |
 | Cache hit | 0.02 ms | - |
 
-Comfortably inside the 300 ms target. Note the ~2-10x worker-thread penalty on
-pyswisseph (see `docs/METHODS.md`) - always measure in the server context, not a script.
+End-to-end over HTTP, including JSON serialisation of the ~99 KB response:
+
+| Endpoint | Median | p95 |
+|---|---|---|
+| `POST /api/chart`, 30 unique charts | 16.8 ms | 35.5 ms |
+| `POST /api/chart`, cached | 9.5 ms | 26.9 ms |
+| `POST /api/kp/chart` | 4.9 ms | - |
+| `POST /api/forecast/daily` | 17.3 ms | - |
+| `POST /api/match`, `/api/numerology` | < 5 ms | - |
+| `POST /api/ask` | 1.6 s | - |
+| `POST /api/forecast/monthly` (12 months) | 2.0 s | - |
+
+Comfortably inside the 300 ms target for the chart itself. Note the ~2-10x worker-thread
+penalty on pyswisseph (see `docs/METHODS.md`) - always measure in the server context, not
+a script.
+
+The two slow endpoints are both dominated by the 12-month forecast scan, not by the
+chart. `/api/ask` builds a forecast so it can answer questions about timing; it accepts
+`include_forecast: false` to skip that when a question is only about the natal chart.
+
+## Memory on a 512 MB instance
+
+| Point | RSS |
+|---|---|
+| Startup | 84 MB |
+| After 30 charts | 93 MB |
+| Chart cache full (256 entries) | 134 MB |
+| After a further 50 charts plus repeated 24-month forecasts and Ask calls | 136 MB |
+
+The LRU is what bounds this: RSS stops growing once the cache is full, so **136 MB is
+the steady state**, about 27 % of Render's free-tier 512 MB. `CHART_CACHE_SIZE` is the
+dial if you ever need that lower - each cached chart costs roughly 170 KB of RSS.
+(Measured on Windows; Linux RSS is typically a little lower.)
 
 ## Accessibility, SEO and PWA
 

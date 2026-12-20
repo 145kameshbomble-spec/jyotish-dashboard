@@ -362,3 +362,46 @@ asserts every answered reply literally contains the text of each fact it cites.
   be checked: fear language, gemstone rule, free-remedies-first, dosha cancellations,
   no invented chapter/verse, professional-advice notes, no upsell language, no trackers
   or analytics dependencies, encrypted birth fields, AGPL licence, and bilingual parity.
+
+## Pre-launch audit additions
+
+### Scanning Hindi for fear language
+The "no fear language" guard ran only an English word list for four phases, while roughly
+half the text it was handed was Devanagari - so a Hindi fear word would have shipped even
+though its English counterpart was banned. `backend/rules/banned_words.py` now carries a
+Hindi list with its own matching rule, because a naive substring scan is wrong in three
+ways that all occur in this codebase's real text:
+
+- **No usable word boundaries.** `नाश` ("destruction") sits inside `कल्पनाशील`
+  ("imaginative"), and `मृत्यु` sits inside `महामृत्युंजय`, the name of an auspicious
+  healing mantra that belongs in the remedy catalogue. `\b` does not help - every
+  Devanagari letter is a word character - so a match must instead be required not to be
+  flanked by Devanagari.
+- **Technical vocabulary overlaps with fear vocabulary.** `पाप` means "sin", but
+  `पाप ग्रह` is the classical term for a malefic planet and `पाप कर्तरी योग` is a yoga's
+  name. Banning the word would force mistranslation of standard terminology, so the
+  established terms are masked before scanning.
+- **Negation flips the meaning.** `निश्चित दुर्भाग्य नहीं` - "not certain misfortune" -
+  is exactly the calm framing the principle asks for, while the bare word would be a
+  violation. Those words are flagged only when the clause does not negate them.
+
+All three cases are pinned by tests, so a future simplification of the scanner fails
+rather than quietly producing false positives. The audit also walks `*_en`/`*_hi` keys
+generically instead of naming fields, after the hand-written collector was found to be
+scanning `supporting_factors_en` but not `_hi`.
+
+### Failing closed on the encryption key
+The development encryption key is derived from a constant in public source. Reporting it
+as "not production ready" was not enough: a deploy with `ENVIRONMENT=production` and no
+`ENCRYPTION_KEY` would still have started and encrypted real birth data with a key anyone
+could reproduce. `encrypt()` now raises in that configuration and the API refuses to
+start, while development keeps working with no key set.
+
+### The AGPL source offer
+AGPL section 13 requires that anyone interacting with the program over a network be
+offered its corresponding source. That is a visible "Source code" link in the footer of
+every page, driven by `NEXT_PUBLIC_SOURCE_URL`. When it is unset the link does not quietly
+disappear - it points at `/about`, which says the URL is unconfigured and that the
+operator must publish the source. `/about` also records that the Swiss Ephemeris is used
+under its AGPL option rather than a commercial licence, which is the reason this project
+is AGPL at all.

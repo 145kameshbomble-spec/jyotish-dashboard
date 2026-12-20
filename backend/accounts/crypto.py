@@ -20,17 +20,36 @@ from cryptography.fernet import Fernet, InvalidToken
 _DEV_KEY_SEED = "jyotish-dashboard-development-only"
 
 
+class InsecureEncryptionKey(RuntimeError):
+    """Raised when production would otherwise run on the development key."""
+
+
+def _is_production() -> bool:
+    return os.environ.get("ENVIRONMENT", "development").strip().lower() == "production"
+
+
 def _load_key() -> tuple[bytes, bool]:
     """Returns (key, is_from_environment)."""
     configured = os.environ.get("ENCRYPTION_KEY")
     if configured:
         return configured.encode(), True
+    if _is_production():
+        # The derived key below is a constant in public source: anyone with the repo can
+        # reproduce it and read the data it protects. Encrypting real birth data with it
+        # would be worse than not claiming encryption at all, so fail closed.
+        raise InsecureEncryptionKey(
+            "ENVIRONMENT=production but ENCRYPTION_KEY is not set. Birth data would be "
+            "encrypted with the publicly-known development key. Generate one with "
+            "`python -m backend.scripts.generate_key` and set ENCRYPTION_KEY."
+        )
     derived = base64.urlsafe_b64encode(hashlib.sha256(_DEV_KEY_SEED.encode()).digest())
     return derived, False
 
 
 def encryption_is_production_ready() -> bool:
-    return _load_key()[1]
+    """True when the key came from the environment. Never raises, so the stats endpoint
+    and the startup check can report the problem rather than crash on it."""
+    return bool(os.environ.get("ENCRYPTION_KEY"))
 
 
 def _fernet() -> Fernet:

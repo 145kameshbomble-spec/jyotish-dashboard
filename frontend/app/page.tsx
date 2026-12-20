@@ -8,6 +8,7 @@ import { ChartGrid } from "../components/ChartGrid";
 import { MatchingPanel, NumerologyPanel, RectificationPanel, ReportView } from "../components/Phase4";
 import { AccountPanel, AskPanel, KpPanel, PrivacyPage } from "../components/Phase5";
 import { pick, pickList } from "../components/bilingual";
+import { SiteFooter, readStoredLocale, storeLocale } from "../components/SiteChrome";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -255,6 +256,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
           )}
         </section>
       </div>}
+      <SiteFooter />
     </main>
   );
 }
@@ -670,7 +672,17 @@ function SadeSatiPage({ report, loading, locale }: any) {
 }
 
 export default function Page() {
-  const [locale, setLocale] = useState<"en" | "hi">("en");
+  const [locale, setLocaleState] = useState<"en" | "hi">("en");
+
+  // Read after mount rather than during render: the page is prerendered as static HTML,
+  // and reading storage during render would make server and client markup disagree.
+  useEffect(() => setLocaleState(readStoredLocale()), []);
+
+  function setLocale(next: "en" | "hi") {
+    setLocaleState(next);
+    storeLocale(next);  // so /about, /privacy and /terms open in the same language
+  }
+
   return <LocaleShell locale={locale} setLocale={setLocale} />;
 }
 

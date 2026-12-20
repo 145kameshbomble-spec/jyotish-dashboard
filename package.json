@@ -5,7 +5,8 @@
     "dev": "concurrently -k \"npm --prefix frontend run dev\" \"..\\.venv\\Scripts\\python.exe -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8000\"",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": ".venv\\Scripts\\python.exe -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8000",
-    "test": ".venv\\Scripts\\python.exe -m pytest backend/tests -q"
+    "test": ".venv\\Scripts\\python.exe -m pytest backend/tests -q",
+    "test:e2e": "npm --prefix frontend run e2e"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

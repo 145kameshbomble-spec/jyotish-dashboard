@@ -18,7 +18,13 @@ from backend.ask.engine import answer_question
 from backend.engine.chart import build_chart
 from backend.forecast.monthly_score import forecast_life_areas
 from backend.remedies.engine import dosha_remedies, planet_remedies
-from backend.rules.banned_words import BANNED_WORDS, find_banned_words
+from backend.rules.banned_words import (
+    BANNED_WORDS,
+    HINDI_BANNED_WORDS,
+    find_banned_words,
+    find_fear_language,
+    find_hindi_banned_words,
+)
 from backend.rules.engine import DOSHA_RULES, YOGA_RULES, evaluate_doshas, evaluate_yogas
 from backend.rules.readings import all_readings
 from backend.rules.synthesis import all_life_areas
@@ -46,30 +52,48 @@ def _full_chart(name, when, lat, lon, tz):
 FULL_CHARTS = [_full_chart(*spec) for spec in CHARTS]
 
 
+def _collect_bilingual_text(node) -> list[str]:
+    """Every `*_en` / `*_hi` string anywhere under `node`.
+
+    Walked generically rather than by naming fields: the earlier hand-written version
+    listed `supporting_factors_en` but not `_hi`, and `remedy_en` but not `remedy_hi`,
+    so roughly half the Hindi output was never scanned at all. A new bilingual field
+    now joins the audit automatically instead of silently escaping it.
+    """
+    texts: list[str] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(value, str):
+                if key.endswith(("_en", "_hi")):
+                    texts.append(value)
+            else:
+                texts += _collect_bilingual_text(value)
+    elif isinstance(node, list):
+        for item in node:
+            if isinstance(item, str):
+                texts.append(item)
+            else:
+                texts += _collect_bilingual_text(item)
+    return texts
+
+
 def _all_user_facing_text(chart) -> list[str]:
-    texts = []
-    for rule in chart["yogas"] + chart["doshas"]:
-        texts += [t for t in (rule["result_en"], rule["result_hi"]) if t]
-    readings = chart["readings"]
-    for reading in readings["planet_in_house"] + readings["lord_in_house"]:
-        texts += [reading["result_en"], reading["result_hi"]]
-    texts += [readings["lagna_sign"]["result_en"], readings["moon_nakshatra"]["result_en"]]
-    for area in chart["life_areas"].values():
-        texts += [area["summary_en"], area["summary_hi"]]
-        texts += area["supporting_factors_en"] + area["challenging_factors_en"]
-    for card in chart["remedies"]["planets"]:
-        texts += [card["reason_en"], card["duration_en"]]
-        texts += [tier["remedy_en"] for tier in card["tiers"]]
+    texts: list[str] = []
+    for section in ("yogas", "doshas", "readings", "life_areas", "remedies"):
+        texts += _collect_bilingual_text(chart[section])
     return [t for t in texts if t]
 
 
 # --- "No fear language." -------------------------------------------------
 
 def test_principle_no_fear_language_anywhere_user_facing():
+    """Scans both languages. `_all_user_facing_text` returns Hindi strings too, and for a
+    long time only the English list ran against them - so a Hindi fear word would have
+    shipped unnoticed even though its English counterpart was banned."""
     offenders = {}
     for chart in FULL_CHARTS:
         for text in _all_user_facing_text(chart):
-            found = find_banned_words(text)
+            found = find_fear_language(text)
             if found:
                 offenders[text[:80]] = found
     assert offenders == {}, f"fear language found: {offenders}"
@@ -81,12 +105,64 @@ def test_principle_no_fear_language_in_forecast_or_ask():
     texts = []
     for months in forecast["areas"].values():
         for entry in months:
-            texts += entry["reasons_en"]
-    questions = ["What about my career?", "How is my health?", "When will I die?", "Any remedies?"]
-    texts += [answer_question(q, chart, forecast)["answer_en"] for q in questions]
+            texts += entry["reasons_en"] + entry.get("reasons_hi", [])
+    questions = ["What about my career?", "How is my health?", "When will I die?", "Any remedies?",
+                 "मेरा करियर कैसा रहेगा?", "क्या मुझे रत्न पहनना चाहिए?", "मेरी आयु कितनी है?"]
+    for question in questions:
+        answer = answer_question(question, chart, forecast)
+        texts += [answer["answer_en"], answer["answer_hi"]]
 
-    offenders = {t[:80]: find_banned_words(t) for t in texts if find_banned_words(t)}
+    offenders = {t[:80]: find_fear_language(t) for t in texts if find_fear_language(t)}
     assert offenders == {}
+
+
+def test_principle_no_fear_language_in_the_ui_strings_themselves():
+    """The rule texts were scanned from the start; the interface copy around them was not."""
+    offenders = {}
+    for name in ("en.json", "hi.json"):
+        messages = json.loads((REPO / "frontend" / "messages" / name).read_text(encoding="utf-8"))
+
+        def walk(node, prefix=""):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    walk(value, f"{prefix}.{key}" if prefix else key)
+            elif isinstance(node, str):
+                found = find_fear_language(node)
+                if found:
+                    offenders[f"{name}:{prefix}"] = found
+
+        walk(messages)
+    assert offenders == {}, f"fear language in UI copy: {offenders}"
+
+
+def test_the_bilingual_scan_actually_reaches_hindi_text():
+    """Guards the guard: if `_all_user_facing_text` stopped collecting Hindi, every
+    fear-language assertion above would keep passing while covering nothing."""
+    texts = _all_user_facing_text(FULL_CHARTS[0])
+    devanagari = [t for t in texts if re.search(r"[ऀ-ॿ]", t)]
+    assert len(texts) > 200, f"only {len(texts)} strings collected"
+    assert len(devanagari) > 80, f"only {len(devanagari)} Hindi strings collected"
+
+
+def test_hindi_fear_scanner_does_not_fire_on_legitimate_text():
+    """Each of these is real text from this codebase that a substring scan flags wrongly."""
+    # "नाश" (destruction) is a substring of "कल्पनाशील" (imaginative)
+    assert find_hindi_banned_words("कल्पनाशील, करुणामय और सहज-बोधी स्वभाव।") == []
+    # "मृत्यु" is a substring of the Mahamrityunjaya mantra's name
+    assert find_hindi_banned_words("महामृत्युंजय मंत्र का जाप करें।") == []
+    # "पाप ग्रह" is simply the classical term for a malefic planet
+    assert find_hindi_banned_words("पाप ग्रह लग्न को घेरे हुए हैं।") == []
+    # negated misfortune is the calm framing the principle asks for
+    assert find_hindi_banned_words("यह कोई निश्चित दुर्भाग्य नहीं है।") == []
+
+
+def test_hindi_fear_scanner_does_fire_on_actual_fear_language():
+    assert "विनाश" in find_hindi_banned_words("इस दशा में विनाश होगा।")
+    assert "मौत" in find_hindi_banned_words("मौत निकट है।")
+    assert "श्राप" in find_hindi_banned_words("यह पूर्वजों का श्राप है।")
+    # the same word that is fine under negation is not fine asserted plainly
+    assert "दुर्भाग्य" in find_hindi_banned_words("यह निश्चित दुर्भाग्य है।")
+    assert len(HINDI_BANNED_WORDS) >= 10
 
 
 # --- "Gemstones only to strengthen a functional benefic." ----------------
@@ -234,6 +310,75 @@ def test_principle_ui_strings_are_complete_in_both_languages():
     extra = flatten(hi) - flatten(en)
     assert missing == set(), f"Hindi is missing: {sorted(missing)}"
     assert extra == set(), f"Hindi has keys English does not: {sorted(extra)}"
+
+
+# --- "License: AGPL-3.0" - the network source offer (AGPL section 13) ----
+
+def _messages(name):
+    return json.loads((REPO / "frontend" / "messages" / name).read_text(encoding="utf-8"))
+
+
+def test_agpl_source_offer_is_reachable_from_every_page():
+    """AGPL section 13: users interacting with this over a network must be offered the
+    corresponding source. A footer link on every page is how that offer is made, so the
+    footer and the /about page it falls back to both have to exist."""
+    chrome = (REPO / "frontend" / "components" / "SiteChrome.tsx").read_text(encoding="utf-8")
+    assert "NEXT_PUBLIC_SOURCE_URL" in chrome
+    assert "/about#source" in chrome, "the footer must still offer the source when no URL is set"
+
+    page = (REPO / "frontend" / "app" / "page.tsx").read_text(encoding="utf-8")
+    assert "SiteFooter" in page, "the dashboard itself must carry the footer"
+
+    for route in ("about", "privacy", "terms"):
+        assert (REPO / "frontend" / "app" / route / "page.tsx").exists(), f"/{route} is missing"
+
+    for name in ("en.json", "hi.json"):
+        footer = _messages(name)["footer"]
+        assert footer["sourceCode"] and footer["about"] and footer["privacy"] and footer["terms"]
+        assert "AGPL-3.0" in footer["licence"]
+
+
+def test_about_page_states_the_licence_and_the_swiss_ephemeris_terms():
+    about = _messages("en.json")["about"]
+    assert "GNU Affero General Public License" in about["licenceBody"]
+    assert "AGPL-3.0" in about["licenceBody"]
+    # Swiss Ephemeris is dual-licensed; using it under the AGPL is why this project is
+    # AGPL. Saying so is both a courtesy and the thing that makes our licence make sense.
+    assert "Swiss Ephemeris" in about["ephemerisBody"]
+    assert "Astrodienst" in about["ephemerisBody"]
+    assert "AGPL" in about["ephemerisBody"]
+    hi = _messages("hi.json")["about"]
+    assert "AGPL" in hi["licenceBody"] and "स्विस एफेमेरिस" in hi["ephemerisBody"]
+
+
+def test_terms_page_says_astrology_is_guidance_and_points_to_professionals():
+    terms = _messages("en.json")["terms"]
+    assert "not certainty" in terms["natureTitle"].lower()
+    assert "not a prediction of fact" in terms["natureBody"]
+    body = terms["decisionsBody"]
+    for professional in ("qualified doctor", "lawyer", "qualified financial professional"):
+        assert professional in body, f"terms must point health/legal/money at a {professional}"
+    assert "without warranty" in terms["accuracyBody"]
+    assert _messages("hi.json")["terms"]["decisionsBody"]
+
+
+def test_privacy_policy_covers_what_is_stored_and_how_to_remove_it():
+    policy = _messages("en.json")["privacyPolicy"]
+    assert "without an account" in policy["summary"]
+    assert "local storage" in policy["storageBody"]
+    assert "never sold" in policy["summary"] and "never shared" in policy["summary"]
+    assert "export" in policy["rightsBody"].lower() and "delete" in policy["rightsBody"].lower()
+    # no analytics/advertising claim must appear, and must stay true - the tracker tests
+    # above are what keep it honest
+    assert "no advertising or analytics cookies" in policy["storageBody"].lower()
+
+
+def test_the_legal_pages_contain_no_upsell_language():
+    for name in ("en.json", "hi.json"):
+        messages = _messages(name)
+        for group in ("footer", "about", "terms", "privacyPolicy"):
+            for key, text in messages[group].items():
+                assert not FORBIDDEN_COMMERCIAL.search(text), f"{name}:{group}.{key}"
 
 
 def test_banned_word_list_is_actually_enforced_somewhere():

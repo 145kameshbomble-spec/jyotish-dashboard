@@ -19,13 +19,15 @@ regress. Items marked **[you]** need a human and cannot be automated.
 | B6 | **[you]** Set `ENVIRONMENT=production` | Otherwise the magic-link API response still includes `development_link`, which hands out a working sign-in link over the API. | ⬜ Open |
 | B7 | **[you]** Take a backup **and restore it once** | `docker-compose.yml` dumps nightly to `./backups`, but an untested restore is not a backup. | ⬜ Open |
 | B8 | **[you]** Shadbala calibration decision | The six components are placeholders whose absolute scale does not match the classical required-minimum rupas; life-area strength is therefore ranked *relatively* within a chart. Either recalibrate against Jagannatha Hora or keep the relative approach and state it in the UI. Currently stated only in `docs/METHODS.md`. | ⬜ Open |
+| B9 | **[you]** Publish the source and set `NEXT_PUBLIC_SOURCE_URL` | **Licence compliance.** AGPL section 13 requires that anyone using this over a network be offered its complete corresponding source. The footer carries the offer on every page, but until this variable points at a public repository the offer cannot be fulfilled - `/about` currently says so in plain words. Serving this to anyone else before publishing the source is a licence violation. | ⬜ Open |
+| B10 | **[you]** Name the operator on `/privacy` | The policy tells users to contact "whoever operates this instance" and warns them to treat an unnamed instance as unofficial. Put a real contact there before inviting anyone to create an account. | ⬜ Open |
 
 ---
 
 ## 2. Done and enforced
 
 ### Principles (`backend/tests/test_principles_audit.py`)
-- ✅ **[auto]** No fear language anywhere user-facing - rules, readings, life areas, remedies, forecast reasons, and Ask answers.
+- ✅ **[auto]** No fear language anywhere user-facing - rules, readings, life areas, remedies, forecast reasons, Ask answers **and the UI copy itself, in both languages**. The Hindi scanner knows that `नाश` inside `कल्पनाशील` is not a fear word, that `पाप ग्रह` is simply the term for a malefic, and that `दुर्भाग्य` under negation is the calm framing the principle asks for.
 - ✅ **[auto]** Gemstones only ever offered to *strengthen a functional benefic*, never to pacify a malefic.
 - ✅ **[auto]** Free remedies first; a gemstone tier is always labelled optional and says to consult someone.
 - ✅ **[auto]** Every dosha defines cancellations and carries separate cancelled text.
@@ -38,7 +40,9 @@ regress. Items marked **[you]** need a human and cannot be automated.
 - ✅ **[auto]** Licence is AGPL-3.0.
 - ✅ **[auto]** English and Hindi UI key sets are identical; every API `_en` string has a non-empty `_hi`.
 
-### Privacy
+### Privacy and security
+- ✅ **[auto]** Production **refuses to start** without `ENCRYPTION_KEY`, instead of silently encrypting birth data with the development key that is a constant in public source.
+- ✅ No secrets in the repository; `.env` has never been committed and is ignored; both `.env.example` files hold placeholders only.
 - ✅ App fully usable signed out; charts stay in the browser.
 - ✅ Field-level encryption verified by reading the raw database file.
 - ✅ Sign-in links and session tokens stored only as hashes; links expire in 15 min, single use.
@@ -52,10 +56,19 @@ regress. Items marked **[you]** need a human and cannot be automated.
 - ✅ Says so honestly when the data does not support an answer.
 - ✅ 50-question evaluation set passing.
 
+### Licence and legal pages
+- ✅ **[auto]** AGPL source offer in the footer of every page, including the dashboard.
+- ✅ **[auto]** `/about` states AGPL-3.0 and that the Swiss Ephemeris (Astrodienst) is used under its AGPL option, which is why this project is AGPL.
+- ✅ **[auto]** `/terms` says astrology is guidance not certainty, and points health → doctor, legal → lawyer, money → financial professional.
+- ✅ **[auto]** `/privacy` covers what is stored, what never is, browser storage, retention, processors, export and deletion.
+- ✅ **[auto]** No upsell language in any of the new legal copy; all of it exists in English and Hindi.
+
 ### Quality and performance
-- ✅ **170 backend tests pass**, 1 skipped (B1).
-- ✅ End-to-end browser pass: all 19 chart tabs render, KP shows 12 cusps and ruling planets, Ask answers/refuses/declines correctly, magic-link sign-in → save profile → export → two-step delete all work, Hindi switches, **zero console errors**.
+- ✅ **181 backend tests pass**, 1 skipped (B1). `npm test`
+- ✅ **62 end-to-end browser checks pass** across two drivers, zero console errors. `npm run test:e2e` (needs both servers up; a failed check exits non-zero).
 - ✅ Chart computation 23 ms median / 27 ms p95 on a worker thread, against a 300 ms target. Cache hits 0.02 ms.
+- ✅ Over HTTP: `POST /api/chart` 17 ms median, 36 ms p95, 99 KB response.
+- ✅ Memory plateaus at **136 MB** with the 256-entry chart cache full — 27 % of Render's 512 MB, and flat under continued load.
 - ✅ **Zero WCAG 2.1 A/AA violations** (axe-core) across landing, chart results, Planets, KP and Privacy, including loading states.
 - ✅ Translated skip link is the first keyboard stop; explicit focus rings; `prefers-reduced-motion` honoured.
 - ✅ SEO metadata, Open Graph, `robots.txt`, `/sitemap.xml`; PWA manifest and icon.
@@ -86,22 +99,25 @@ certain than it may appear.
 
 ## 4. Launch day runbook
 
-1. `python -m pytest backend/tests -q` → expect **170 passed, 1 skipped** (0 skipped once B1 is done).
+1. `npm test` → expect **181 passed, 1 skipped** (0 skipped once B1 is done).
 2. `cd frontend && npx tsc --noEmit && npx next build` → clean.
    **Stop the dev server first.** `next dev` and `next build` share `frontend/.next`; building
    while dev is running leaves the dev server serving 404s for its own JS bundles, so the page
    loads but nothing is clickable. Restarting `next dev` fixes it.
-3. Set every environment variable in `.env.example`; confirm `/api/runtime/stats` shows
-   `encryption_key_from_environment: true`.
-4. Deploy per `docs/DEPLOY.md`, then smoke-test on the live URL:
+3. `npm run test:e2e` against the running pair → expect **62/62 checks**, no console errors.
+4. Set every environment variable in `.env.example`; confirm `/api/runtime/stats` shows
+   `encryption_key_from_environment: true`. (With `ENVIRONMENT=production` the API will
+   not start at all without it.)
+5. Deploy per `docs/DEPLOY.md`, then smoke-test on the live URL:
+   - the footer "Source code" link resolves to the published repository
    - `/health` returns `{"status":"ok"}`
    - calculate a chart; open Life Areas, Year Ahead, KP, Ask
    - request a magic link and actually receive the email
    - save a profile, export JSON, delete everything
    - switch to हिंदी and re-check the same pages
    - print the Report to PDF and confirm Devanagari renders
-5. Confirm backups are being written, and restore one into a scratch database.
-6. Watch error monitoring and `/api/runtime/stats` for the first day.
+6. Confirm backups are being written, and restore one into a scratch database.
+7. Watch error monitoring and `/api/runtime/stats` for the first day.
 
 ---
 

@@ -286,6 +286,30 @@ def test_development_encryption_key_is_flagged_as_not_production_ready(monkeypat
     assert crypto.encryption_is_production_ready() is True
 
 
+def test_production_refuses_to_encrypt_with_the_development_key(monkeypatch):
+    """The dev key is a constant in public source. Encrypting real birth data with it
+    would be worse than not claiming encryption at all, so production fails closed."""
+    from backend.accounts import crypto
+
+    monkeypatch.delenv("ENCRYPTION_KEY", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    with pytest.raises(crypto.InsecureEncryptionKey):
+        crypto.encrypt("1990-08-21 05:58 Bengaluru")
+    # reporting the problem must not itself raise, or /api/runtime/stats would 500
+    assert crypto.encryption_is_production_ready() is False
+
+    monkeypatch.setenv("ENCRYPTION_KEY", crypto.generate_key())
+    assert crypto.decrypt(crypto.encrypt("1990-08-21 05:58 Bengaluru")) == "1990-08-21 05:58 Bengaluru"
+
+
+def test_development_still_runs_without_a_key(monkeypatch):
+    from backend.accounts import crypto
+
+    monkeypatch.delenv("ENCRYPTION_KEY", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert crypto.decrypt(crypto.encrypt("hello")) == "hello"
+
+
 # ------------------------------------------------------- error monitoring
 
 def test_monitoring_is_off_unless_a_dsn_is_configured(monkeypatch):

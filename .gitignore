@@ -21,3 +21,6 @@ review_samples/
 # OS
 .DS_Store
 Thumbs.db
+
+# e2e debugging screenshots
+frontend/e2e/screenshots/

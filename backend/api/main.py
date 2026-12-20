@@ -19,7 +19,7 @@ from backend.forecast.sade_sati import compute as sade_sati_compute
 from backend.matching.milan import milan
 from backend.numerology.chaldean import report as numerology_report
 from backend.accounts import service as accounts_service
-from backend.accounts.crypto import encryption_is_production_ready
+from backend.accounts.crypto import InsecureEncryptionKey, encryption_is_production_ready
 from backend.accounts.models import get_session as accounts_session
 from backend.accounts.models import user_for_session
 from backend.api.monitoring import init_monitoring
@@ -45,6 +45,18 @@ logger = logging.getLogger("jyotish.startup")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_monitoring()
+    # Fail fast and loudly rather than on the first profile save, so a misconfigured
+    # production deploy never reaches the point of storing birth data under the
+    # publicly-known development key.
+    if os.environ.get("ENVIRONMENT", "development").strip().lower() == "production":
+        if not encryption_is_production_ready():
+            raise InsecureEncryptionKey(
+                "ENVIRONMENT=production but ENCRYPTION_KEY is not set. Generate one with "
+                "`python -m backend.scripts.generate_key` and set it before starting."
+            )
+        logger.info("Encryption key: loaded from the environment")
+    elif not encryption_is_production_ready():
+        logger.warning("Encryption key: development fallback in use - do not run like this in production")
     if resource is not None:
         peak_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         logger.info("Startup peak memory: %.1f MB", peak_kb / 1024)
