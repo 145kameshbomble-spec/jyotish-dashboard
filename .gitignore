@@ -24,3 +24,19 @@ Thumbs.db
 
 # e2e debugging screenshots
 frontend/e2e/screenshots/
+
+# Source texts and bulk downloads. The rule base cites classical texts but must never
+# redistribute them - they carry their own copyright, separate from this project's AGPL.
+# Kept generic so dropping a scanned book into the tree cannot silently publish it.
+*.pdf
+*.epub
+*.mobi
+*.djvu
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+Astrology Books/
+books/
