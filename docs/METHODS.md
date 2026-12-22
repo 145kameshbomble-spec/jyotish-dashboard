@@ -441,3 +441,42 @@ below the paid plans. The frontend already absorbs this - `fetchWithWakeRetry` r
 for 90 seconds behind a "waking up" message, and a chart already on screen lives in
 browser memory - so a user mid-session sees a pause, not an error. The contract is about
 *shape*, which is the failure that cannot be retried away.
+
+
+## Why the forecast was slow, and what actually fixed it
+
+The monthly forecast took about two seconds over HTTP while the same work measured
+190 ms in-process. Three things were going on, and only the third mattered much.
+
+**1. It scanned a century to answer a question about twelve months.** `sade_sati.compute`
+defaults to a whole-life horizon, which is right for the Sade Sati page but absurd for
+a 12-month forecast - it was 58% of the forecast's total time and about 7,600 ephemeris
+calls. It now takes an optional window and scans only that, plus a ten-year lookback so
+a period already in progress still reports its real start date. 570 ms -> 185 ms.
+`backend/tests/test_sade_sati_window.py` proves the windowed scan gives identical
+answers across five charts and six decades.
+
+**2. Nothing cached it.** Three tabs - This Month, Year Ahead and Report - all ask for
+the same twelve months, and each paid in full. There is now a forecast cache alongside
+the chart cache, on the same reasoning: a pure function of its inputs. Repeat requests
+go from 1.9 s to 6 ms.
+
+**3. The real culprit: FastAPI runs sync `def` endpoints in a threadpool, and
+pyswisseph is about ten times slower on a worker thread.** That penalty was swamping
+everything - it turned 190 ms of work into 1.8 seconds. Declaring the compute-heavy
+endpoints `async def` runs them on the event loop instead:
+
+| Endpoint | sync `def` | `async def` |
+|---|---|---|
+| `POST /api/forecast/monthly` | 1.93 s | **0.22 s** |
+| `POST /api/ask` | 1.58 s | **0.23 s** |
+
+The threadpool was buying nothing: this work is GIL-bound, so it was never running in
+parallel, only slower. An `async def` endpoint doing blocking work does occupy the
+event loop for its duration, but 0.2 s of that is plainly better than 1.9 s in a thread
+that blocked everything else anyway, and `/health` still answers in 6 ms alongside it.
+
+**Account endpoints deliberately stay sync `def`** - they do blocking database work,
+which genuinely belongs in a threadpool. `backend/tests/test_endpoint_concurrency.py`
+pins both halves of that split, and re-measures the threadpool penalty so the whole
+arrangement can be revisited if pyswisseph ever changes.

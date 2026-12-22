@@ -177,6 +177,24 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, birthRequest]);
 
+  // Warm the forecast while the reader is still on the Overview. It is the slowest
+  // endpoint and four tabs want it, so fetching it on tab-open meant every one of them
+  // paid the full wait. Deliberately not shown as loading: nothing on screen is
+  // waiting for it, and if it fails the tab that needs it will simply fetch again.
+  useEffect(() => {
+    if (!birthRequest || monthlyForecast) return;
+    const timer = setTimeout(() => {
+      fetchWithWakeRetry(`${API}/api/forecast/monthly`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...birthRequest, months: 12 }),
+      }, () => {})
+        .then(async (res) => { if (res.ok) setMonthlyForecast(await res.json()); })
+        .catch(() => { /* the tab will fetch it itself */ });
+    }, 400);  // let the chart render first
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [birthRequest]);
+
   // Accounts are optional and off unless the deployment enables them. The backend is
   // authoritative (its account routes 404 when disabled); this just avoids offering a
   // sign-in that cannot work. Defaults to off so a deployment that sets nothing shows

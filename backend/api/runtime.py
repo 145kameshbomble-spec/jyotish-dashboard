@@ -101,4 +101,11 @@ class RateLimiter:
 
 
 chart_cache = ChartCache()
+
+#: Forecasts are a pure function of the birth details, the start month and the number of
+#: months, exactly like charts - but far more expensive to build, and the three tabs
+#: that use one (This Month, Year Ahead, Report) all ask for the same twelve months.
+#: Smaller than the chart cache because each entry is bigger.
+forecast_cache = ChartCache(max_entries=int(os.environ.get("FORECAST_CACHE_SIZE", "64")))
+
 rate_limiter = RateLimiter()

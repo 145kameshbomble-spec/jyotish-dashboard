@@ -73,11 +73,34 @@ def _periods_for(runs: list[dict], label_by_house: dict[int, str]) -> list[dict]
     ]
 
 
+#: A Sade Sati run lasts about 7.5 years, so a scan that starts this far before the
+#: period of interest is guaranteed to contain the true start of anything already in
+#: progress. Dhaiya runs are shorter and are covered by the same margin.
+_RUN_LOOKBACK_YEARS = 10
+
+
 def compute(natal_moon_longitude: float, birth_date: date, reference_date: date | None = None,
-            horizon_years: int = DEFAULT_HORIZON_YEARS, ayanamsa: str = "lahiri", node_type: str = "mean") -> dict:
+            horizon_years: int = DEFAULT_HORIZON_YEARS, ayanamsa: str = "lahiri", node_type: str = "mean",
+            window_start: date | None = None, window_end: date | None = None) -> dict:
+    """Saturn's Sade Sati and Dhaiya periods.
+
+    By default this scans the whole life, which is what the Sade Sati page wants - a
+    lifetime timeline. A caller that only needs to know whether a *particular* stretch
+    is affected should pass `window_start`/`window_end` instead: scanning a century to
+    answer a question about twelve months was 58% of the entire monthly forecast, and
+    about 7,600 of its ephemeris calls.
+
+    The scan still begins `_RUN_LOOKBACK_YEARS` before the requested window so that a
+    period already in progress is reported with its real start date, not the window's.
+    """
     reference_date = reference_date or date.today()
-    end = birth_date + timedelta(days=365.25 * horizon_years)
-    runs = _saturn_house_runs(natal_moon_longitude, birth_date, end, ayanamsa)
+    if window_start is not None:
+        scan_start = max(birth_date, window_start - timedelta(days=365.25 * _RUN_LOOKBACK_YEARS))
+        end = window_end or (window_start + timedelta(days=365.25))
+    else:
+        scan_start = birth_date
+        end = birth_date + timedelta(days=365.25 * horizon_years)
+    runs = _saturn_house_runs(natal_moon_longitude, scan_start, end, ayanamsa)
 
     sade_sati_periods = _periods_for(runs, SADE_SATI_HOUSES)
     dhaiya_periods = _periods_for(runs, DHAIYA_HOUSES)

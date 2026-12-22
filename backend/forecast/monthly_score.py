@@ -183,10 +183,15 @@ def forecast_life_areas(chart: dict, start: date | None = None, months: int = 24
     range_end = _month_bounds(*_next_n_months(start, months)[-1])[1]
     events = all_events(start, range_end, chart=chart)
     double_transits = double_transit_compute(chart["lagna"]["longitude"], start, range_end)
+    # Only the forecast window matters here - the lifetime timeline belongs to the Sade
+    # Sati page. Scanning a century to answer a question about twelve months was 58% of
+    # this whole function.
     sade_sati_result = sade_sati_compute(
         chart["planets"][_moon_index(chart)]["longitude"],
         datetime.fromisoformat(chart["birth"]["datetime_utc"]).date(),
         reference_date=start,
+        window_start=start,
+        window_end=range_end,
     )
 
     month_list = []

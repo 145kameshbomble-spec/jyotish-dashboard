@@ -23,7 +23,7 @@ from backend.accounts.crypto import InsecureEncryptionKey, encryption_is_product
 from backend.accounts.models import get_session as accounts_session
 from backend.accounts.models import user_for_session
 from backend.api.monitoring import init_monitoring
-from backend.api.runtime import chart_cache, rate_limiter
+from backend.api.runtime import chart_cache, forecast_cache, rate_limiter
 from backend.ask.engine import answer_question
 from backend.kp.chart import build_kp_chart
 from backend.rectification.engine import rectify
@@ -117,6 +117,7 @@ def runtime_stats() -> dict:
     """Operational visibility without exposing anything about users or their charts."""
     return {
         "chart_cache": chart_cache.stats(),
+        "forecast_cache": forecast_cache.stats(),
         "rate_limit": {"requests": rate_limiter.limit, "window_seconds": rate_limiter.window},
         "encryption_key_from_environment": encryption_is_production_ready(),
         "error_monitoring_configured": bool(os.environ.get("SENTRY_DSN")),
@@ -195,7 +196,7 @@ def _build_full_chart(request: ChartRequest) -> dict:
 
 
 @app.post("/api/chart")
-def chart(request: ChartRequest) -> dict:
+async def chart(request: ChartRequest) -> dict:
     return _build_full_chart(request)
 
 
@@ -218,17 +219,26 @@ def _moon_longitude(result: dict) -> float:
 
 
 @app.post("/api/forecast/monthly")
-def forecast_monthly(request: MonthlyForecastRequest) -> dict:
+async def forecast_monthly(request: MonthlyForecastRequest) -> dict:
+    """The most expensive endpoint, and the one three tabs all ask for the same twelve
+    months of. Cached on the same terms as the chart: a pure function of its inputs."""
+    cache_key = forecast_cache.key_for(request.model_dump())
+    cached = forecast_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     result = _build_full_chart(request)
     try:
         start = date.fromisoformat(request.start) if request.start else None
-        return forecast_life_areas(result, start=start, months=request.months)
+        forecast = forecast_life_areas(result, start=start, months=request.months)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    forecast_cache.put(cache_key, forecast)
+    return forecast
 
 
 @app.post("/api/forecast/daily")
-def forecast_daily(request: DailyForecastRequest) -> dict:
+async def forecast_daily(request: DailyForecastRequest) -> dict:
     result = _build_full_chart(request)
     try:
         target = date.fromisoformat(request.target_date) if request.target_date else date.today()
@@ -238,7 +248,7 @@ def forecast_daily(request: DailyForecastRequest) -> dict:
 
 
 @app.post("/api/forecast/sade-sati")
-def forecast_sade_sati(request: SadeSatiRequest) -> dict:
+async def forecast_sade_sati(request: SadeSatiRequest) -> dict:
     result = _build_full_chart(request)
     try:
         reference = date.fromisoformat(request.reference_date) if request.reference_date else date.today()
@@ -285,7 +295,7 @@ def rectify_event_types() -> dict:
 
 
 @app.post("/api/rectify")
-def rectify_birth_time(request: RectifyRequest) -> dict:
+async def rectify_birth_time(request: RectifyRequest) -> dict:
     try:
         birth_date = date.fromisoformat(request.date_of_birth)
     except ValueError as exc:
@@ -311,7 +321,7 @@ def rectify_birth_time(request: RectifyRequest) -> dict:
 
 
 @app.post("/api/match")
-def match_charts(request: MatchRequest) -> dict:
+async def match_charts(request: MatchRequest) -> dict:
     bride = _build_full_chart(request.bride)
     groom = _build_full_chart(request.groom)
     try:
@@ -321,7 +331,7 @@ def match_charts(request: MatchRequest) -> dict:
 
 
 @app.post("/api/numerology")
-def numerology(request: NumerologyRequest) -> dict:
+async def numerology(request: NumerologyRequest) -> dict:
     try:
         return numerology_report(request.name, date.fromisoformat(request.date_of_birth))
     except ValueError as exc:
@@ -331,7 +341,7 @@ def numerology(request: NumerologyRequest) -> dict:
 # --------------------------------------------------------------- KP (Phase 5)
 
 @app.post("/api/kp/chart")
-def kp_chart(request: ChartRequest) -> dict:
+async def kp_chart(request: ChartRequest) -> dict:
     """KP is deliberately its own endpoint rather than extra keys on /api/chart: it uses
     a different ayanamsa and house system, and merging the two would invite reading one
     system's houses with the other's significators."""
@@ -351,7 +361,7 @@ class AskRequest(ChartRequest):
 
 
 @app.post("/api/ask")
-def ask(request: AskRequest) -> dict:
+async def ask(request: AskRequest) -> dict:
     result = _build_full_chart(request)
     forecast = None
     if request.include_forecast:
