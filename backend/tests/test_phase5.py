@@ -352,3 +352,74 @@ def test_error_reports_never_carry_birth_data():
     assert scrubbed["request"]["headers"]["User-Agent"] == "Mozilla"
     assert scrubbed["extra"]["harmless"] == "keep me"
     assert "vars" not in scrubbed["exception"]["values"][0]["stacktrace"]["frames"][0]
+
+
+# ------------------------------------------- accounts are off unless enabled
+
+def test_account_endpoints_are_not_served_unless_accounts_are_enabled(monkeypatch):
+    """Regression test for a real exposure on the first public deploy.
+
+    ENVIRONMENT defaults to "development", and in development the magic-link response
+    carries a working sign-in link. The deploy simply never set ENVIRONMENT, so the
+    live API handed a valid token to anyone who asked, for any email address. The whole
+    feature now defaults to off, so forgetting a variable makes accounts unavailable
+    rather than insecure.
+    """
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    monkeypatch.delenv("ACCOUNTS_ENABLED", raising=False)
+    client = TestClient(app)
+
+    closed = [
+        ("post", "/api/auth/magic-link", {"email": "someone@example.com"}),
+        ("post", "/api/auth/verify", {"token": "x" * 20}),
+        ("get", "/api/account/profiles", None),
+        ("get", "/api/account/export", None),
+        ("delete", "/api/account", None),
+    ]
+    for method, path, payload in closed:
+        response = getattr(client, method)(path, json=payload) if payload else getattr(client, method)(path)
+        assert response.status_code == 404, f"{method.upper()} {path} returned {response.status_code}"
+        assert "not enabled" in response.json()["detail"].lower()
+
+    # and no sign-in link can leak, because the route is not served at all
+    body = client.post("/api/auth/magic-link", json={"email": "someone@example.com"}).json()
+    assert "development_link" not in body
+
+
+def test_account_endpoints_are_served_once_enabled(monkeypatch, accounts_db):
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    monkeypatch.setenv("ACCOUNTS_ENABLED", "true")
+    client = TestClient(app)
+    response = client.post("/api/auth/magic-link", json={"email": "someone@example.com"})
+    assert response.status_code == 200
+    assert response.json()["requested"] is True
+
+
+def test_runtime_stats_reports_whether_accounts_are_enabled(monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    monkeypatch.delenv("ACCOUNTS_ENABLED", raising=False)
+    assert TestClient(app).get("/api/runtime/stats").json()["accounts_enabled"] is False
+    monkeypatch.setenv("ACCOUNTS_ENABLED", "true")
+    assert TestClient(app).get("/api/runtime/stats").json()["accounts_enabled"] is True
+
+
+def test_dev_magic_links_are_only_exposed_when_accounts_are_on_in_development(monkeypatch):
+    from backend.accounts import service
+
+    monkeypatch.setenv("ACCOUNTS_ENABLED", "true")
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert service.dev_magic_links_are_exposed() is True
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    assert service.dev_magic_links_are_exposed() is False
+
+    # off entirely means nothing is exposed regardless of environment
+    monkeypatch.setenv("ACCOUNTS_ENABLED", "false")
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert service.dev_magic_links_are_exposed() is False

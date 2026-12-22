@@ -167,7 +167,13 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, birthRequest]);
 
-  const tabs = ["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati", "rectify", "matching", "numerology", "kp", "ask", "report", "account", "privacy"] as const;
+  // Accounts are optional and off unless the deployment enables them. The backend is
+  // authoritative (its account routes 404 when disabled); this just avoids offering a
+  // sign-in that cannot work. Defaults to off so a deployment that sets nothing shows
+  // no account surface at all.
+  const accountsEnabled = process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "true";
+  const tabs = (["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati", "rectify", "matching", "numerology", "kp", "ask", "report", "account", "privacy"] as const)
+    .filter((name) => accountsEnabled || name !== "account");
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1e1b4b_0,_#080d1a_42%)]">
@@ -235,13 +241,13 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
                 if (!res.ok) throw new Error(`ask failed: ${res.status}`);
                 return res.json();
               }} />}
-              {tab === "account" && <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />}
+              {tab === "account" && accountsEnabled && <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />}
               {tab === "privacy" && <PrivacyPage locale={locale} />}
             </>
           ) : (
             <>
               <nav className="no-print mb-4 flex gap-2 overflow-x-auto pb-2" aria-label="Sections available without a chart">
-                {(["account", "privacy"] as const).map((name) => (
+                {(["account", "privacy"] as const).filter((name) => accountsEnabled || name !== "account").map((name) => (
                   <button key={name} onClick={() => setTab(name)}
                     aria-current={tab === name ? "page" : undefined}
                     className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>
@@ -249,7 +255,7 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
                   </button>
                 ))}
               </nav>
-              {tab === "account" ? <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />
+              {tab === "account" && accountsEnabled ? <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />
                 : tab === "privacy" ? <PrivacyPage locale={locale} />
                 : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
             </>

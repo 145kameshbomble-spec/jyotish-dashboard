@@ -57,6 +57,19 @@ async def lifespan(_app: FastAPI):
         logger.info("Encryption key: loaded from the environment")
     elif not encryption_is_production_ready():
         logger.warning("Encryption key: development fallback in use - do not run like this in production")
+
+    if accounts_service.accounts_enabled():
+        logger.info("Accounts: ENABLED")
+        if accounts_service.dev_magic_links_are_exposed():
+            # The first public deploy of this app did exactly this, and handed a working
+            # sign-in token to anyone who asked, for any address.
+            logger.warning(
+                "SECURITY: accounts are enabled but ENVIRONMENT is not 'production', so "
+                "/api/auth/magic-link returns a working sign-in link to any caller for "
+                "any email address. Acceptable only on a developer machine."
+            )
+    else:
+        logger.info("Accounts: disabled (set ACCOUNTS_ENABLED=true to serve sign-in and profiles)")
     if resource is not None:
         peak_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         logger.info("Startup peak memory: %.1f MB", peak_kb / 1024)
@@ -106,6 +119,7 @@ def runtime_stats() -> dict:
         "rate_limit": {"requests": rate_limiter.limit, "window_seconds": rate_limiter.window},
         "encryption_key_from_environment": encryption_is_production_ready(),
         "error_monitoring_configured": bool(os.environ.get("SENTRY_DSN")),
+        "accounts_enabled": accounts_service.accounts_enabled(),
     }
 
 
@@ -361,7 +375,18 @@ class SaveProfileRequest(BaseModel):
     birth_data: ChartRequest
 
 
+def _require_accounts_enabled() -> None:
+    """Every account and auth route goes through this.
+
+    404 rather than 403, because when the feature is off it genuinely is not part of
+    this deployment's surface - there is nothing to probe or sign in to.
+    """
+    if not accounts_service.accounts_enabled():
+        raise HTTPException(status_code=404, detail="Accounts are not enabled on this deployment")
+
+
 def _require_user(session_token: str | None):
+    _require_accounts_enabled()
     if not session_token:
         raise HTTPException(status_code=401, detail="Sign in to use saved profiles")
     with accounts_session() as session:
@@ -380,6 +405,7 @@ def _session_token(authorization: str | None, cookie: str | None) -> str | None:
 
 @app.post("/api/auth/magic-link")
 def auth_magic_link(request: EmailRequest) -> dict:
+    _require_accounts_enabled()
     try:
         return accounts_service.request_magic_link(request.email)
     except ValueError as exc:
@@ -388,6 +414,7 @@ def auth_magic_link(request: EmailRequest) -> dict:
 
 @app.post("/api/auth/verify")
 def auth_verify(request: TokenRequest) -> dict:
+    _require_accounts_enabled()
     try:
         return accounts_service.verify_magic_link(request.token)
     except ValueError as exc:

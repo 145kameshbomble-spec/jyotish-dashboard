@@ -33,6 +33,28 @@ def _is_development() -> bool:
     return os.environ.get("ENVIRONMENT", "development").lower() != "production"
 
 
+def accounts_enabled() -> bool:
+    """Whether the sign-in and saved-profile endpoints are served at all.
+
+    **Defaults to off.** `ENVIRONMENT` defaults to "development", and in development the
+    magic-link response hands back a working sign-in link as a convenience. A deployment
+    that merely forgot to set `ENVIRONMENT=production` therefore gave a valid token to
+    anyone who asked, for any address - which is exactly what the first public deploy of
+    this app did. Defaulting the whole feature to off means a forgotten variable makes
+    accounts unavailable rather than insecure.
+
+    Switching it on is deliberate, and also needs a database that survives a restart, an
+    `ENCRYPTION_KEY`, SMTP, and `ENVIRONMENT=production`.
+    """
+    return os.environ.get("ACCOUNTS_ENABLED", "false").strip().lower() in ("1", "true", "yes")
+
+
+def dev_magic_links_are_exposed() -> bool:
+    """True when a working sign-in link is handed back over the API - only ever
+    acceptable on a developer's own machine."""
+    return accounts_enabled() and _is_development()
+
+
 def _send_magic_link_email(email: str, link: str) -> str:
     host = os.environ.get("SMTP_HOST")
     if not host:
