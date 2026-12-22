@@ -14,7 +14,12 @@
     "node": "Node type",
     "style": "Chart style",
     "calculate": "Calculate chart",
-    "waking": "Waking up the calculation server, about 30-60 seconds..."
+    "waking": "Waking up the calculation server, about 30-60 seconds...",
+    "advanced": "Advanced settings",
+    "advancedHint": "Only change these if an astrologer has asked you to. The defaults are the standard choices.",
+    "ayanamsaHelp": "Lahiri is the Indian government standard and what almost all Indian astrologers use.",
+    "nodeHelp": "Mean is the classical smoothed position of Rahu and Ketu. True is the exact position; the two differ by under 2 degrees.",
+    "uncertainHelp": "If you are unsure of the exact minute, say by how much. The reading will flag anything that your uncertainty could change."
   },
   "tabs": {
     "overview": "Overview",

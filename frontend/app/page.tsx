@@ -196,12 +196,30 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
           <form onSubmit={(e) => { e.preventDefault(); calculate(); }} className="space-y-4">
             <label className="block text-sm text-slate-300">{t("form.name")}<input name="name" defaultValue="Birth Chart" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label>
             <div className="grid grid-cols-2 gap-3"><label className="text-sm text-slate-300">{t("form.date")}<input name="date" type="date" defaultValue="2000-02-29" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label><label className="text-sm text-slate-300">{t("form.time")}<input name="time" type="time" defaultValue="06:45" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label></div>
-            <label className="block text-sm text-slate-300">{t("form.uncertain")}<input name="uncertain" type="number" min="0" max="180" defaultValue="0" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" /></label>
             <label className="block text-sm text-slate-300">{t("form.place")}<input value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" />
               {places.length > 0 && <div className="mt-2 max-h-40 overflow-auto rounded-lg border border-slate-700 bg-slate-900">{places.map((p, i) => <button type="button" key={i} onClick={() => { setPlace(p); setPlaceQuery(p.name); setPlaces([]); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-violet-500/10">{p.name}, {p.country_code} · {p.timezone}</button>)}</div>}</label>
             {place && <p className="text-xs text-emerald-300">{t("form.timezone")}: {place.timezone}</p>}
-            <label className="block text-sm text-slate-300">{t("form.ayanamsa")}<select name="ayanamsa" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="lahiri">Lahiri</option><option value="raman">Raman</option><option value="kp">KP</option><option value="true_chitrapaksha">True Chitrapaksha</option></select></label>
-            <label className="block text-sm text-slate-300">{t("form.node")}<select name="node" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="mean">Mean</option><option value="true">True</option></select></label>
+
+            {/* Ayanamsa, node type and time uncertainty are real settings a jyotishi may
+                want, but they are jargon to everyone else and their defaults are already
+                the standard answer. Collapsed rather than removed: the inputs stay in the
+                form (and so stay in FormData) whether or not this is open. */}
+            <details className="rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2">
+              <summary className="cursor-pointer text-sm text-slate-400">{t("form.advanced")}</summary>
+              <div className="mt-3 space-y-3">
+                <p className="text-xs text-slate-500">{t("form.advancedHint")}</p>
+                <label className="block text-sm text-slate-300">{t("form.uncertain")}
+                  <input name="uncertain" type="number" min="0" max="180" defaultValue="0" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" />
+                  <span className="mt-1 block text-xs text-slate-500">{t("form.uncertainHelp")}</span></label>
+                <label className="block text-sm text-slate-300">{t("form.ayanamsa")}
+                  <select name="ayanamsa" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="lahiri">Lahiri</option><option value="raman">Raman</option><option value="kp">KP</option><option value="true_chitrapaksha">True Chitrapaksha</option></select>
+                  <span className="mt-1 block text-xs text-slate-500">{t("form.ayanamsaHelp")}</span></label>
+                <label className="block text-sm text-slate-300">{t("form.node")}
+                  <select name="node" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><option value="mean">Mean</option><option value="true">True</option></select>
+                  <span className="mt-1 block text-xs text-slate-500">{t("form.nodeHelp")}</span></label>
+              </div>
+            </details>
+
             <button disabled={loading} className="w-full rounded-lg bg-violet-600 px-4 py-3 font-medium text-white hover:bg-violet-500 disabled:bg-violet-900 disabled:text-violet-200 disabled:cursor-not-allowed">{loading ? "…" : t("form.calculate")}</button>
             {waking && <p className="text-sm text-sky-300">{t("form.waking")}</p>}
             {error && <p className="text-sm text-rose-300">{error}</p>}
