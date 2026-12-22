@@ -14,12 +14,12 @@ regress. Items marked **[you]** need a human and cannot be automated.
 | B1 | **[you]** Fill Jagannatha Hora reference values in `backend/tests/reference_charts.json` | The accuracy test currently **skips**. "Accuracy first" is the top principle and it is unverified against an independent implementation. 15 charts are waiting, including pre-1955 India, southern hemisphere, DST abroad, near-midnight and a sign-boundary lagna. | ⬜ Open |
 | B2 | **[you]** Expert review round (2-3 jyotishis) | Every one of the 64 yoga/dosha rules is `needs_review`. Generate samples with `python -m backend.scripts.export_review_samples review_samples 30`, then record outcomes in `docs/REVIEW_LOG.md`. | ⬜ Open |
 | B3 | **[you]** Set `ENCRYPTION_KEY` from `python -m backend.scripts.generate_key` | Without it the app silently uses a *derived development key*. Saved birth data would be encrypted with a key anyone can reproduce from the source. Verify via `/api/runtime/stats` → `encryption_key_from_environment: true`. | ⬜ Open |
-| B4 | **[you]** Set `ALLOWED_ORIGINS` to the real frontend URL | Default is `http://localhost:3000`; the deployed frontend will be blocked by CORS until this is set. | ⬜ Open |
+| B4 | ~~Set `ALLOWED_ORIGINS`~~ | Set to `https://jyotish-dashboard-lime.vercel.app` on the Render service. | ✅ Done |
 | B5 | **[you]** Configure SMTP, or ship without sign-in | With no `SMTP_HOST`, magic links are **logged, not emailed** - nobody can actually sign in. That is the chosen default for the first deploy (see `render.yaml`): Render's free plan has no persistent disk, so SQLite profiles would be wiped on every restart and idle spin-down. No sign-in means no data to lose, and every feature works signed out. Enable accounts only alongside a real database. | 🟡 Deliberately off for first deploy |
 | B6 | **[you]** Set `ENVIRONMENT=production` | Otherwise the magic-link API response still includes `development_link`, which hands out a working sign-in link over the API. | ⬜ Open |
 | B7 | **[you]** Take a backup **and restore it once** | `docker-compose.yml` dumps nightly to `./backups`, but an untested restore is not a backup. | ⬜ Open |
 | B8 | **[you]** Shadbala calibration decision | The six components are placeholders whose absolute scale does not match the classical required-minimum rupas; life-area strength is therefore ranked *relatively* within a chart. Either recalibrate against Jagannatha Hora or keep the relative approach and state it in the UI. Currently stated only in `docs/METHODS.md`. | ⬜ Open |
-| B9 | **[you]** Set `NEXT_PUBLIC_SOURCE_URL` on the frontend deploy | **Licence compliance.** AGPL section 13 requires that anyone using this over a network be offered its complete corresponding source. Source is now published at **https://github.com/145kameshbomble-spec/jyotish-dashboard** - set that as `NEXT_PUBLIC_SOURCE_URL` in Vercel and the footer link resolves. Until then `/about` says in plain words that the URL is unconfigured. | 🟡 Source published; env var still to set |
+| B9 | ~~AGPL source offer~~ | Source published at **https://github.com/145kameshbomble-spec/jyotish-dashboard** and set as `NEXT_PUBLIC_SOURCE_URL` on the Vercel project, so the footer link on every page resolves. | ✅ Done |
 | B10 | **[you]** Name the operator on `/privacy` | The policy tells users to contact "whoever operates this instance" and warns them to treat an unnamed instance as unofficial. Put a real contact there before inviting anyone to create an account. | ⬜ Open |
 
 ---
@@ -94,6 +94,20 @@ certain than it may appear.
 | Service worker | Deliberately none - stale cached chart data would be worse than requiring the API. |
 | Schema migrations | Tables are created on first use; no Alembic. Adding a column after launch needs manual work. |
 | Scaling | Cache and rate limiter are per-process. Move to Redis before running >1 instance. |
+
+---
+
+## Deployed
+
+| Piece | URL |
+|---|---|
+| Source | https://github.com/145kameshbomble-spec/jyotish-dashboard |
+| API (Render, free) | https://jyotish-dashboard-api.onrender.com |
+| App (Vercel) | https://jyotish-dashboard-lime.vercel.app |
+
+Accounts are deliberately not enabled - see `render.yaml` for why and what to set if
+that changes. The API sleeps after 15 minutes idle on the free plan; the first request
+afterwards takes 30-60s and the frontend shows a "waking up" message while it does.
 
 ---
 
