@@ -9,9 +9,44 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+
+      # Set this to the deployed frontend URL (e.g. https://jyotish-dashboard.vercel.app).
+      # Until it is set, the browser blocks the frontend's API calls even though the API
+      # itself is reachable.
       - key: ALLOWED_ORIGINS
         sync: false
+
       - key: EPHE_PATH
         value: backend/data/ephe
       - key: GEONAMES_DATA
         value: backend/data/places.sqlite3
+
+      # Tuning. The cache is per-process and bounded; memory plateaus around 136 MB with
+      # it full, well inside the free plan's 512 MB.
+      - key: RATE_LIMIT_REQUESTS
+        value: 60
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: 60
+      - key: CHART_CACHE_SIZE
+        value: 256
+
+# ---------------------------------------------------------------------------
+# Optional accounts - deliberately NOT configured above.
+#
+# Every feature works signed out, and this plan has no persistent disk: SQLite would be
+# wiped on each restart and idle spin-down, so saved profiles would silently disappear.
+# With no SMTP_HOST configured nobody can complete a sign-in at all, so there is no data
+# to lose - which is the right default for a first deploy.
+#
+# To enable accounts properly, add a Render PostgreSQL instance and set, on this service:
+#
+#   ENVIRONMENT    = production
+#   ENCRYPTION_KEY = output of `python -m backend.scripts.generate_key`
+#   DATABASE_URL   = the Postgres internal connection string
+#   APP_BASE_URL   = the frontend URL, so sign-in links point at the right place
+#   SMTP_HOST / SMTP_PORT / SMTP_USERNAME / SMTP_PASSWORD / SMTP_FROM
+#
+# ENVIRONMENT=production without ENCRYPTION_KEY makes the API refuse to start, on
+# purpose: the development key is a constant in public source, so encrypting real birth
+# data with it would be worse than not claiming encryption at all.
+# ---------------------------------------------------------------------------
