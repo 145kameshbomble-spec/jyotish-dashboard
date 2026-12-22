@@ -221,3 +221,24 @@ dial if you ever need that lower - each cached chart costs roughly 170 KB of RSS
 - Error reports are scrubbed of birth data, emails and tokens before sending
   (`backend/api/monitoring.py`), and monitoring is off entirely without a DSN.
 - Sign-in links and session tokens are stored only as SHA-256 hashes.
+
+## Deploy order
+
+**Backend first, frontend second.**
+
+An additive backend change is safe for whatever frontend is live - the old page ignores
+fields it does not know about. The reverse is not true: a frontend that reads a field
+the API has not shipped yet gets `undefined`, and an unguarded read of it white-screens
+the page.
+
+So:
+
+1. Push backend changes and wait for Render to report `live`.
+2. Then let the frontend deploy.
+
+Both auto-deploy from `main`, so in practice this means: if a change spans both halves,
+make the backend change additive and ship it in its own commit first. See the API
+contract rules in `docs/METHODS.md`.
+
+Removing or renaming a field is never a single deploy - add the new name, move the
+frontend, then remove the old one in a later release.

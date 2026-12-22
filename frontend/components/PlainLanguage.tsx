@@ -38,6 +38,23 @@ export function Term({ label, term, glossaryKey }: { label: string; term?: strin
   );
 }
 
+/**
+ * The period running now, computed in the browser.
+ *
+ * The backend sends this in `plain_summary`, but during a deploy the frontend can be
+ * newer than the API. Falling back to `mahadashas[0]` would show the period the person
+ * was BORN into - the exact wrong answer this was just fixed for - so the fallback does
+ * the same lookup locally rather than reaching for the first element.
+ */
+export function currentMahadasha(chart: any) {
+  const periods = chart?.dasha?.mahadashas ?? [];
+  if (periods.length === 0) return null;
+  const now = Date.now();
+  const found = periods.find((p: any) => Date.parse(p.start) <= now && now < Date.parse(p.end));
+  if (found) return found;
+  return now < Date.parse(periods[0].start) ? periods[0] : periods[periods.length - 1];
+}
+
 function Card({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-violet-300/10 bg-slate-950/70 p-5">
@@ -52,6 +69,7 @@ export function PlainOverview({ chart, locale }: any) {
   const summary = chart.plain_summary;
   const sensitivity = chart.birth_time_sensitivity?.length ? chart.birth_time_sensitivity : null;
   const uncertainty = chart.birth?.uncertainty_minutes ?? 0;
+  const localPeriod = currentMahadasha(chart);
 
   return (
     <div className="grid gap-4">
@@ -93,11 +111,15 @@ export function PlainOverview({ chart, locale }: any) {
           <p className="text-xs text-slate-500">{t("overview.pada")} {chart.panchang.pada}</p>
         </Card>
 
-        {/* From the summary, not mahadashas[0] - that is the period the person was BORN
-            into, which for anyone past infancy ended years ago. */}
+        {/* Never mahadashas[0] - that is the period the person was BORN into, which for
+            anyone past infancy ended years ago. */}
         <Card title={<Term label={t("overview.currentPeriod")} term={t("overview.currentPeriodShort")} glossaryKey="mahadasha" />}>
-          <p className="text-xl text-slate-100">{summary?.mahadasha_lord ?? chart.dasha.mahadashas[0].lord}</p>
-          {summary && <p className="text-xs text-slate-500">{t("overview.until")} {summary.mahadasha_until}</p>}
+          <p className="text-xl text-slate-100">{summary?.mahadasha_lord ?? localPeriod?.lord ?? "-"}</p>
+          {(summary?.mahadasha_until || localPeriod?.end) && (
+            <p className="text-xs text-slate-500">
+              {t("overview.until")} {summary?.mahadasha_until ?? localPeriod.end.slice(0, 10)}
+            </p>
+          )}
         </Card>
 
         {summary?.tropical_sun_sign && (

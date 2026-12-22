@@ -5,9 +5,10 @@
     "dev": "next dev",
     "build": "next build",
     "lint": "next lint",
-    "e2e": "node e2e/dashboard.js && node e2e/legal-pages.js",
+    "e2e": "node e2e/dashboard.js && node e2e/legal-pages.js && node e2e/degradation.js",
     "e2e:dashboard": "node e2e/dashboard.js",
-    "e2e:legal": "node e2e/legal-pages.js"
+    "e2e:legal": "node e2e/legal-pages.js",
+    "e2e:degradation": "node e2e/degradation.js"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

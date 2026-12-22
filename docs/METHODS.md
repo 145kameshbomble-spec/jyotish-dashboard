@@ -405,3 +405,39 @@ disappear - it points at `/about`, which says the URL is unconfigured and that t
 operator must publish the source. `/about` also records that the Swiss Ephemeris is used
 under its AGPL option rather than a commercial licence, which is the reason this project
 is AGPL at all.
+
+## The API contract between backend and frontend
+
+The two halves deploy independently - Vercel on a push, Render on its own schedule - so
+after every release there is a window where a new frontend is talking to an old backend,
+or the reverse. This happened for real: the frontend shipped expecting `plain_summary`
+while the API was two commits behind. It degraded rather than broke only because that
+one read happened to be guarded; roughly thirty others were not, and renaming any of
+them would have white-screened the live site.
+
+`backend/tests/test_api_contract.py` is the guard. It lists every field the frontend
+reads and fails if one disappears, so a rename breaks on the developer's machine rather
+than in front of a user. It was validated by actually renaming `lagna.sign` and
+confirming 38 checks failed.
+
+**Rules for changing the API**
+
+1. **Adding a field is always safe.** An older frontend ignores it.
+2. **Removing or renaming is a two-step job, never one.** Add the new name; move the
+   frontend and deploy that; remove the old name in a later release. Delete the field's
+   line from the contract test in the same commit that removes the last frontend read of
+   it - never before.
+3. **Deploy the backend first.** An additive backend change is safe for the old
+   frontend; a frontend expecting a field the backend has not shipped is not.
+4. **Treat every new field as optional in the frontend.** `frontend/e2e/degradation.js`
+   strips fields from the response to simulate an older backend and asserts the page
+   still renders. That test found a real bug: with `plain_summary` absent, the "Current
+   period" card fell back to `mahadashas[0]` - the period the person was *born* into -
+   so the fallback now does the same lookup client-side.
+
+**What this does not cover.** Render's free plan runs a single instance, so a backend
+deploy takes the API down for roughly 30-60 seconds; there is no health-gated rollout
+below the paid plans. The frontend already absorbs this - `fetchWithWakeRetry` retries
+for 90 seconds behind a "waking up" message, and a chart already on screen lives in
+browser memory - so a user mid-session sees a pause, not an error. The contract is about
+*shape*, which is the failure that cannot be retried away.

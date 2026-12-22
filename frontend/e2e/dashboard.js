@@ -34,6 +34,13 @@ run("dashboard", async () => {
   ok("chart renders", await page.locator("text=Life Areas").count() > 0);
 
   // --- every tab opens without crashing ------------------------------------
+  // Planets, Strength, Panchang, Rectify, Numerology and KP live behind Detailed mode,
+  // so switch to it before walking every tab.
+  await page.getByRole("button", { name: "Detailed", exact: true }).click();
+  await page.waitForTimeout(400);
+  ok("Detailed mode reveals the expert tabs",
+     await page.getByRole("button", { name: "Planets", exact: true }).count() === 1);
+
   const tabs = ["Overview", "Charts", "Planets", "Strength", "Dasha", "Panchang",
                 "Life Areas", "Yogas & Doshas", "Remedies", "Today", "This Month",
                 "Year Ahead", "Sade Sati", "Numerology", "Matching", "Rectify Time",
@@ -78,7 +85,13 @@ run("dashboard", async () => {
   }
   await page.screenshot({ path: shotPath("40_final_ask.png") });
 
-  // --- accounts: sign in, save, export, delete ------------------------------
+  // --- accounts: only when this deployment serves them -----------------------
+  // Accounts default to off (see backend/accounts/service.py). When they are off the
+  // tab must not appear at all - offering a sign-in that cannot work is its own bug.
+  const accountsOn = await page.getByRole("button", { name: "Account", exact: true }).count() > 0;
+  if (!accountsOn) {
+    ok("Account tab correctly absent while accounts are disabled", true);
+  } else {
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByLabel("Email address").fill("reviewer@example.com");
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -103,6 +116,7 @@ run("dashboard", async () => {
   await page.waitForSelector("text=Email me a sign-in link", { timeout: 30000 });
   ok("delete returns to signed out", true);
   await page.screenshot({ path: shotPath("41_final_account.png") });
+  }
 
   // --- Hindi ----------------------------------------------------------------
   await page.getByRole("button", { name: "हिंदी" }).click();
