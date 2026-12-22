@@ -55,6 +55,9 @@ def test_pre1955_india_offset():
 # of 0.1 arc-minutes as failures.
 ARCMINUTE_TOLERANCE = 1.0
 DASHA_TOLERANCE_DAYS = 1.0
+# Used only when the reference gives a bare date with no time of day - see the comment
+# at the comparison below. Deliberately not applied to timestamped references.
+DASHA_DATE_ONLY_TOLERANCE_DAYS = 2.0
 SHADBALA_TOLERANCE = 0.02
 
 #: Accepts "12°34' Leo", "12 34 Leo", "Leo 12°34'30\"" and plain degrees-in-sign.
@@ -195,7 +198,15 @@ def test_matches_jagannatha_hora(ref):
             if want.tzinfo is None:
                 got = got.replace(tzinfo=None)
             days = abs((got - want).total_seconds()) / 86400.0
-            if days > DASHA_TOLERANCE_DAYS:
+            # A reference quoted as a bare date names a day, not a moment, so it cannot
+            # pin a boundary tighter than that day. The Astrotalk report this was first
+            # checked against proves the point: it gives the same Mars boundary as
+            # "May 28, 2004" in its table and "29-05-2004" in its narrative. Where the
+            # expected value carries a real time, the tighter tolerance still applies.
+            tolerance = DASHA_TOLERANCE_DAYS
+            if want.hour == want.minute == want.second == 0:
+                tolerance = DASHA_DATE_ONLY_TOLERANCE_DAYS
+            if days > tolerance:
                 mismatches.append(
                     f"dasha {period['lord']} {boundary}: off by {days:.2f} days "
                     f"(we compute {got.date()}, JHora {want.date()})")

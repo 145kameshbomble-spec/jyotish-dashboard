@@ -13,7 +13,25 @@ YOGAS = [
     "Shukla", "Brahma", "Indra", "Vaidhriti",
 ]
 VARAS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-KARANAS = ["Kimstughna", "Bava", "Balava", "Kaulava", "Taitila", "Garija", "Vanija", "Vishti"]
+# The 60 half-tithis of a lunar month map onto 11 karanas, not a repeating list of 8:
+# four are fixed and occur once each, seven rotate through the middle 56 slots.
+MOVABLE_KARANAS = ["Bava", "Balava", "Kaulava", "Taitila", "Garija", "Vanija", "Vishti"]
+FIXED_KARANAS = {0: "Kimstughna", 57: "Shakuni", 58: "Chatushpada", 59: "Naga"}
+
+
+def karana_for(half_tithi: int) -> str:
+    """The karana for half-tithi index 0-59.
+
+    Slot 0 is Kimstughna, slots 1-56 cycle the seven movable karanas eight times, and
+    slots 57-59 are Shakuni, Chatushpada and Naga. An earlier version indexed a single
+    eight-name list with `% 8`, which bears no relation to the real pattern and was
+    wrong for most of the month: it gave Vishti where the reference chart for
+    26 Jan 2002 has Balava.
+    """
+    slot = half_tithi % 60
+    if slot in FIXED_KARANAS:
+        return FIXED_KARANAS[slot]
+    return MOVABLE_KARANAS[(slot - 1) % 7]
 
 
 def _sun_event(jd_ut: float, latitude: float, longitude: float, calc_flag: int, fallback_hour: int) -> datetime:
@@ -59,16 +77,22 @@ def panchang(jd_ut: float, latitude: float, longitude: float, birth_utc: datetim
     moon = sidereal["Moon"]["longitude"]
     sun = sidereal["Sun"]["longitude"]
 
-    moon_tropical = (moon + swe.get_ayanamsa_ut(jd_ut)) % 360
-    sun_tropical = (sun + swe.get_ayanamsa_ut(jd_ut)) % 360
-    tithi_index = int(((moon_tropical - sun_tropical) % 360) // 12)
+    # Tithi and karana depend on the Moon-Sun *difference*, where the ayanamsa cancels,
+    # so they are the same sidereally or tropically. Yoga depends on the *sum*, where it
+    # does not cancel - it adds twice over, about 48 degrees, moving the yoga roughly
+    # three and a half places. An earlier version computed all three from tropical
+    # longitudes, which is why tithi was right and yoga was wrong: it read Ayushman
+    # where the reference chart for 26 Jan 2002 has Indra. Panchang is nirayana
+    # throughout, so all three now use the sidereal values directly.
+    elongation = (moon - sun) % 360
+    tithi_index = int(elongation // 12)
     paksha = "Shukla" if tithi_index < 15 else "Krishna"
     tithi_number = tithi_index % 15 + 1
 
     nak = nakshatra_for(moon)
-    yoga_index = int(((moon_tropical + sun_tropical) % 360) // (360 / 27))
-    half_tithi = int(((moon_tropical - sun_tropical) % 360) // 6)
-    karana_name = KARANAS[half_tithi % 8]
+    yoga_index = int(((moon + sun) % 360) // (360 / 27))
+    half_tithi = int(elongation // 6)
+    karana_name = karana_for(half_tithi)
 
     local_date = birth_utc.astimezone(zone).date()
     sunrise_utc, sunset_utc = sunrise_sunset_for_local_date(local_date, zone, latitude, longitude)
