@@ -251,5 +251,47 @@
     "rightsBody": "You can see everything held about you by exporting it as JSON from the Account page, and remove all of it with the \"Delete everything\" button there. No email, no waiting period, no retention offer. If anything about this policy is unclear, or you want data handled differently, contact whoever operates this instance.",
     "contactTitle": "Contact",
     "contactBody": "This is a non-commercial project. The operator of the instance you are using is responsible for its data; if that is not stated anywhere on this site, treat the instance as unofficial and avoid creating an account on it."
+  },
+  "modes": {
+    "simple": "Simple",
+    "detailed": "Detailed",
+    "simpleHint": "Showing the pages most people want. Switch to Detailed for the full chart data.",
+    "detailedHint": "Showing everything, including the technical pages.",
+    "switchToDetailed": "Show everything",
+    "switchToSimple": "Keep it simple"
+  },
+  "overview": {
+    "summaryTitle": "Your chart in plain words",
+    "risingSign": "Rising sign",
+    "risingSignShort": "Lagna",
+    "moonSign": "Moon sign",
+    "moonSignShort": "Rashi",
+    "sunSign": "Western star sign",
+    "nakshatra": "Birth star",
+    "nakshatraShort": "Nakshatra",
+    "currentPeriod": "Current period",
+    "currentPeriodShort": "Mahadasha",
+    "until": "until",
+    "pada": "quarter",
+    "starSignTitle": "Why this may differ from the sign you know",
+    "sensitivityTitle": "About your birth time",
+    "sensitivityBody": "You said your birth time could be off by up to {minutes} minutes. Within that window some of the values above could change. The Rectify Time page can help narrow it down."
+  },
+  "glossary": {
+    "whatIsThis": "What does this mean?",
+    "lagna": "The sign that was coming up over the eastern horizon when you were born. It decides how the rest of the chart is laid out, and it changes roughly every two hours - which is why your birth time matters so much.",
+    "rashi": "The sign the Moon was in. In Indian astrology this is what is meant by \"your sign\", and it is read as describing the mind and emotions.",
+    "sunSign": "The sign the Sun was in, measured the Western way. This is the one newspapers and most horoscope apps use. Indian astrology uses the Moon instead, so the two usually differ.",
+    "nakshatra": "The sky is divided into 27 lunar mansions, and this is the one the Moon was in. Each is split into four quarters (padas). Your life-period timings are calculated from it.",
+    "mahadasha": "Indian astrology divides a life into long planetary periods totalling 120 years. The one you are in now colours the whole stretch; shorter sub-periods sit inside it.",
+    "house": "The chart is divided into twelve houses, each covering an area of life - the first is you yourself, the seventh partnership, the tenth work, and so on.",
+    "yoga": "A named combination of planets that classical texts single out. Some are considered fortunate, some demanding; many have conditions that cancel them.",
+    "dosha": "A combination traditionally regarded as difficult. Classical texts also give conditions that cancel each one, and this app always checks those before showing anything.",
+    "shadbala": "A numerical score for how strong each planet is, adding up six different measures.",
+    "ashtakavarga": "A points system scoring how well-supported each sign is. More points is read as easier going.",
+    "varga": "Divisional charts. The main chart is divided further to look at one topic closely - the ninth for marriage, the tenth for career, and so on.",
+    "panchang": "The five limbs of the Indian calendar for a day: tithi, weekday, nakshatra, yoga and karana.",
+    "sadeSati": "The roughly seven-and-a-half year stretch while Saturn passes over and around your Moon sign. Traditionally a demanding, slow-moving period rather than a bad one.",
+    "kp": "Krishnamurti Paddhati, a twentieth-century system with its own way of dividing houses. Kept on its own page because mixing it with the classical reading gives wrong answers."
   }
 }

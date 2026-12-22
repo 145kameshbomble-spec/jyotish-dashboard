@@ -9,6 +9,7 @@ import { MatchingPanel, NumerologyPanel, RectificationPanel, ReportView } from "
 import { AccountPanel, AskPanel, KpPanel, PrivacyPage } from "../components/Phase5";
 import { pick, pickList } from "../components/bilingual";
 import { SiteFooter, readStoredLocale, storeLocale } from "../components/SiteChrome";
+import { PlainOverview } from "../components/PlainLanguage";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -46,6 +47,7 @@ async function fetchWithWakeRetry(url: string, options: RequestInit, onWaking: (
 function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (locale: "en" | "hi") => void }) {
   const t = useTranslations();
   const [tab, setTab] = useState("overview");
+  const [detailed, setDetailed] = useState(false);
   const [chartStyle, setChartStyle] = useState<"north" | "south">("north");
   const [varga, setVarga] = useState("D1");
   const [places, setPlaces] = useState<any[]>([]);
@@ -172,8 +174,23 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
   // sign-in that cannot work. Defaults to off so a deployment that sets nothing shows
   // no account surface at all.
   const accountsEnabled = process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "true";
-  const tabs = (["overview", "charts", "planets", "strength", "dasha", "panchang", "life_areas", "yogas", "remedies", "today", "this_month", "year_ahead", "sade_sati", "rectify", "matching", "numerology", "kp", "ask", "report", "account", "privacy"] as const)
+
+  // Ordered by what someone actually came for. The technical pages used to come first,
+  // so the seventh tab was the only one answering "what does my chart say about my life".
+  const SIMPLE_TABS = ["overview", "life_areas", "today", "this_month", "year_ahead",
+                       "charts", "dasha", "sade_sati", "remedies", "yogas", "matching",
+                       "report", "ask"] as const;
+  // Everything above plus the pages that assume the vocabulary.
+  const EXPERT_TABS = ["planets", "strength", "panchang", "rectify", "numerology", "kp"] as const;
+
+  const tabs = ([...SIMPLE_TABS, ...(detailed ? EXPERT_TABS : []), "account", "privacy"] as const)
     .filter((name) => accountsEnabled || name !== "account");
+
+  // Switching to Simple while on an expert tab would leave the page blank.
+  useEffect(() => {
+    if (!detailed && (EXPERT_TABS as readonly string[]).includes(tab)) setTab("overview");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailed]);
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1e1b4b_0,_#080d1a_42%)]">
@@ -229,8 +246,21 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
         <section id="main-content" className="min-w-0" aria-label="Chart results">
           {chart ? (
             <>
+              <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div role="group" aria-label={t("modes.simple") + " / " + t("modes.detailed")} className="inline-flex rounded-full border border-slate-700 p-0.5">
+                  <button onClick={() => setDetailed(false)} aria-pressed={!detailed}
+                          className={`rounded-full px-3 py-1 text-xs ${!detailed ? "bg-violet-600 text-white" : "text-slate-400"}`}>
+                    {t("modes.simple")}
+                  </button>
+                  <button onClick={() => setDetailed(true)} aria-pressed={detailed}
+                          className={`rounded-full px-3 py-1 text-xs ${detailed ? "bg-violet-600 text-white" : "text-slate-400"}`}>
+                    {t("modes.detailed")}
+                  </button>
+                </div>
+                <p className="text-xs text-slate-500">{detailed ? t("modes.detailedHint") : t("modes.simpleHint")}</p>
+              </div>
               <nav className="no-print mb-4 flex gap-2 overflow-x-auto pb-2">{tabs.map((name) => <button key={name} onClick={() => setTab(name)} aria-current={tab === name ? "page" : undefined} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === name ? "bg-violet-600 text-white" : "border border-slate-700 text-slate-300"}`}>{t(`tabs.${name}`)}</button>)}</nav>
-              {tab === "overview" && <Overview chart={chart} />}
+              {tab === "overview" && <PlainOverview chart={chart} locale={locale} />}
               {tab === "charts" && <div><div className="mb-4 flex flex-wrap gap-3"><select value={varga} onChange={(e) => setVarga(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2">{Object.keys(chart.divisional_charts).map((d) => <option key={d}>{d}</option>)}</select><button onClick={() => setChartStyle(chartStyle === "north" ? "south" : "north")} className="rounded-lg border border-slate-700 px-3 py-2">{chartStyle === "north" ? "South Indian" : "North Indian"}</button></div><ChartGrid chart={chart.divisional_charts[varga]} style={chartStyle} /></div>}
               {tab === "planets" && <Planets chart={chart} />}
               {tab === "strength" && <Strength chart={chart} />}

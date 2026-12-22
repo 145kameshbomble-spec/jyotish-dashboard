@@ -30,6 +30,7 @@ from backend.rectification.engine import rectify
 from backend.rectification.events import EVENT_TYPES
 from backend.remedies.engine import dosha_remedies, planet_remedies
 from backend.rules.engine import evaluate_doshas, evaluate_yogas
+from backend.rules.plain_summary import plain_summary
 from backend.rules.readings import all_readings
 from backend.rules.synthesis import all_life_areas
 
@@ -179,6 +180,8 @@ def _build_full_chart(request: ChartRequest) -> dict:
         result["doshas"] = evaluate_doshas(result)
         result["readings"] = all_readings(result)
         result["life_areas"] = all_life_areas(result)
+        # Written last, because it summarises the life areas as well as the chart.
+        result["plain_summary"] = plain_summary(result)
         result["remedies"] = {
             "planets": planet_remedies(result),
             "doshas": dosha_remedies(result),
