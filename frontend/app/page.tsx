@@ -85,6 +85,14 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
 
   async function calculate() {
     setLoading(true); setError(""); setWaking(false);
+    // Clear the previous chart before fetching the new one. Leaving it on screen meant
+    // that changing the birth date and pressing Calculate kept showing the OLD chart,
+    // with nothing saying so, for as long as the request took - and on a cold Render
+    // instance that is 30-60 seconds. It reads as the app giving a wrong answer for the
+    // details currently on screen, which is worse than showing nothing at all.
+    setChart(null); setBirthRequest(null);
+    setMonthlyForecast(null); setDailyForecast(null); setSadeSati(null);
+    setRectification(null); setMatching(null); setNumerology(null); setKpReport(null);
     try {
       const form = new FormData(document.querySelector("form") as HTMLFormElement);
       const lat = place?.latitude ?? 28.6139;
@@ -305,7 +313,12 @@ function Dashboard({ locale, setLocale }: { locale: "en" | "hi"; setLocale: (loc
               </nav>
               {tab === "account" && accountsEnabled ? <AccountPanel api={API} birthRequest={birthRequest} locale={locale} />
                 : tab === "privacy" ? <PrivacyPage locale={locale} />
-                : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">Enter a birth detail to calculate the kundli.</div>}
+                : loading
+                  ? <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-300">
+                      <p className="text-lg">{t("form.calculating")}</p>
+                      {waking && <p className="mt-2 text-sm text-sky-300">{t("form.waking")}</p>}
+                    </div>
+                  : <div className="rounded-2xl border border-dashed border-violet-300/20 px-6 py-24 text-center text-slate-400">{t("form.emptyState")}</div>}
             </>
           )}
         </section>

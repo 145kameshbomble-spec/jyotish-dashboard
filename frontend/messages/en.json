@@ -19,7 +19,9 @@
     "advancedHint": "Only change these if an astrologer has asked you to. The defaults are the standard choices.",
     "ayanamsaHelp": "Lahiri is the Indian government standard and what almost all Indian astrologers use.",
     "nodeHelp": "Mean is the classical smoothed position of Rahu and Ketu. True is the exact position; the two differ by under 2 degrees.",
-    "uncertainHelp": "If you are unsure of the exact minute, say by how much. The reading will flag anything that your uncertainty could change."
+    "uncertainHelp": "If you are unsure of the exact minute, say by how much. The reading will flag anything that your uncertainty could change.",
+    "calculating": "Calculating your chart...",
+    "emptyState": "Enter your birth details to calculate the kundli."
   },
   "tabs": {
     "overview": "Overview",
