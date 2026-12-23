@@ -80,7 +80,9 @@ def _dasha_component(facts: dict, config: dict, maha_lord: str | None, antar_lor
                 "hi": f"{role_hi} स्वामी {_planet_hi(lord)} का इस क्षेत्र से सीधा संबंध है",
             }))
         elif lord in dusthana_lords:
-            contributions.append((-0.5, {
+            # Same magnitude as the positive case. The two were +1.0 and -0.5, which had
+            # no stated justification and tilted every dasha period upward.
+            contributions.append((-1.0, {
                 "en": f"{role_en} lord {lord} is a dusthana lord for this chart",
                 "hi": f"{role_hi} स्वामी {_planet_hi(lord)} इस कुंडली में दुस्थान का स्वामी है",
             }))
@@ -98,15 +100,28 @@ def _transit_component(chart: dict, facts: dict, config: dict, positions: dict, 
     for planet in relevant:
         if planet not in gochar:
             continue
-        if gochar[planet]["net_favourable"]:
+        # Gochar marks a transit favourable or unfavourable, and Vedha can obstruct
+        # either. An earlier version scored only the favourable case and silently
+        # ignored unfavourable transits, so a planet moving through a difficult house
+        # from the Moon counted for nothing. That made the transit component negative
+        # in only 9% of months and put a permanent positive floor under every forecast.
+        favourable = gochar[planet]["favourable"]
+        obstructed = gochar[planet]["vedha_active"]
+        if obstructed:
+            # Vedha cancels the result in whichever direction it was pointing.
+            contributions.append((0.0, {
+                "en": f"{planet}'s {'favourable' if favourable else 'difficult'} transit is Vedha-obstructed this month",
+                "hi": f"{_planet_hi(planet)} का {'अनुकूल' if favourable else 'प्रतिकूल'} गोचर इस माह वेध से बाधित है",
+            }))
+        elif favourable:
             contributions.append((0.5, {
                 "en": f"{planet} transits a favourable house from the Moon",
                 "hi": f"{_planet_hi(planet)} चंद्रमा से अनुकूल भाव में गोचर कर रहा है",
             }))
-        elif gochar[planet]["favourable"] and gochar[planet]["vedha_active"]:
-            contributions.append((0.0, {
-                "en": f"{planet}'s favourable transit is Vedha-obstructed this month",
-                "hi": f"{_planet_hi(planet)} का अनुकूल गोचर इस माह वेध से बाधित है",
+        else:
+            contributions.append((-0.5, {
+                "en": f"{planet} transits a difficult house from the Moon",
+                "hi": f"{_planet_hi(planet)} चंद्रमा से प्रतिकूल भाव में गोचर कर रहा है",
             }))
         bindus = transit_bindus.get(planet, {}).get("bav_bindus")
         if bindus is not None:
